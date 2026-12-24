@@ -73,6 +73,7 @@ test(
       await expect(screen.getByLabel("Search keybindings")).toBeVisible();
       await browser.keyboard.press("ControlOrMeta+w");
       await app.screenshot("3-keybindings-from-mod-slash");
+      await screen.getByRole("button", "Close", { exact: true }).tap();
       await rail.getByRole("button", "keys", { exact: true }).tap();
       await expect(tabs).toHaveCount(3);
     } finally {

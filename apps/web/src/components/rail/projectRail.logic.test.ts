@@ -5,6 +5,7 @@ import {
   EMPTY_THREAD_TABS,
   highestUsedPercent,
   moveTab,
+  recordRecent,
   reopenTab,
   resolveProjectLandingKey,
   resolveTabKeys,
@@ -47,16 +48,12 @@ describe("thread tabs", () => {
   });
 });
 
-it("lands on the last visited thread, else the first", () => {
-  expect(
-    resolveProjectLandingKey([
-      { key: "a", lastVisitedAt: undefined },
-      { key: "b", lastVisitedAt: "2026-12-24T10:00:00Z" },
-      { key: "c", lastVisitedAt: "2026-12-23T10:00:00Z" },
-    ]),
-  ).toBe("b");
-  expect(resolveProjectLandingKey([{ key: "a", lastVisitedAt: undefined }])).toBe("a");
-  expect(resolveProjectLandingKey([])).toBeNull();
+it("lands on the thread opened last, else the first", () => {
+  const recent = recordRecent(recordRecent(recordRecent([], "b"), "c"), "other");
+  expect(resolveProjectLandingKey(["a", "b", "c"], recent)).toBe("c");
+  expect(resolveProjectLandingKey(["a", "b"], recordRecent(recent, "b"))).toBe("b");
+  expect(resolveProjectLandingKey(["a"], recent)).toBe("a");
+  expect(resolveProjectLandingKey([], recent)).toBeNull();
 });
 
 it("reports the fullest usage window", () => {

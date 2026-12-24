@@ -18,12 +18,13 @@ import { isAppModalPage } from "../sidebar/mainAppLocation";
 import { Button } from "../ui/button";
 import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { closeTab, moveTab, reopenTab } from "./projectRail.logic";
+import { closeTab, moveTab, recordRecent, reopenTab } from "./projectRail.logic";
 import { ThreadStatusDot } from "./ThreadStatusDot";
 import {
   tabsOfProject,
   useOpenThread,
   useProjectThreads,
+  useRecentThreads,
   useThreadTabsState,
   type RailThread,
 } from "./useProjectThreads";
@@ -70,7 +71,11 @@ export function ThreadTabs({
       : [...activeProject.threads, ...activeProject.parked].filter(
           (entry) => !shownKeys.has(entry.key),
         );
-  const showTab = useStableCallback((key: string) => setState((value) => reopenTab(value, key)));
+  const [, setRecent] = useRecentThreads();
+  const showTab = useStableCallback((key: string) => {
+    setState((value) => reopenTab(value, key));
+    setRecent((value) => recordRecent(value, key));
+  });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a thread opened from anywhere (search, sidebar, shortcut) gets its saved tab back; keyed on the route, so closing the open tab is not undone
   useEffect(() => {
     if (activeKey !== null) showTab(activeKey);

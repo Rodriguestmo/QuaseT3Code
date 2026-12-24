@@ -76,7 +76,7 @@ test(
       await expect(screen.getByRole("button", "Thread actions for Needs approval")).toBeVisible();
       await expect(tabs).toHaveCount(1);
       await expect(browser.locator('[data-v2-item-type="approval_request"]')).toBeVisible();
-      await screen.getByRole("button", "Allow once", { exact: true }).tap();
+      await screen.getByRole("button", "Approve", { exact: true }).tap();
       await expect(rail.getByRole("button", "Waiting on you: 1", { exact: true })).toBeVisible();
       await app.screenshot("3-after-approval");
 

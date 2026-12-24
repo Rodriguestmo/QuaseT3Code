@@ -121,6 +121,14 @@ function useProjectThreadsValue() {
   };
 }
 
+const RecentThreads = Schema.Array(Schema.String);
+const NO_RECENT_THREADS: readonly string[] = [];
+
+/** Threads by last visit. Kept on disk, so a restart still opens a project where it was left. */
+export function useRecentThreads() {
+  return useLocalStorage("quaset3code:recent-threads", NO_RECENT_THREADS, RecentThreads);
+}
+
 type ProjectThreads = ReturnType<typeof useProjectThreadsValue>;
 const ProjectThreadsContext = createContext<ProjectThreads | null>(null);
 

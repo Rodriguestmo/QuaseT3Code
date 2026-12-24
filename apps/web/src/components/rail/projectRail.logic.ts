@@ -65,16 +65,25 @@ export function reopenTab(state: ThreadTabsState, key: string): ThreadTabsState 
     : state;
 }
 
-/** Where a click on a project lands: the thread visited last, or its first tab. */
+const RECENT_LIMIT = 200;
+
+/** Thread keys, most recently opened first. */
+export function recordRecent(recent: readonly string[], key: string): readonly string[] {
+  return recent[0] === key
+    ? recent
+    : [key, ...recent.filter((entry) => entry !== key)].slice(0, RECENT_LIMIT);
+}
+
+/**
+ * Where a click on a project lands: the tab opened last, or the first one. A thread's own
+ * `lastVisitedAt` marks the last answer read, not the last visit, so it cannot tell.
+ */
 export function resolveProjectLandingKey(
-  tabs: ReadonlyArray<{ readonly key: string; readonly lastVisitedAt: string | undefined }>,
+  tabKeys: readonly string[],
+  recent: readonly string[],
 ): string | null {
-  let best: { key: string; at: number } | null = null;
-  for (const tab of tabs) {
-    const at = tab.lastVisitedAt === undefined ? Number.NaN : Date.parse(tab.lastVisitedAt);
-    if (!Number.isNaN(at) && (best === null || at > best.at)) best = { key: tab.key, at };
-  }
-  return best?.key ?? tabs[0]?.key ?? null;
+  const shown = new Set(tabKeys);
+  return recent.find((key) => shown.has(key)) ?? tabKeys[0] ?? null;
 }
 
 /** The fullest window of the account, which is the one that stops work first. */

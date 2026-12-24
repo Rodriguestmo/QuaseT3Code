@@ -34,6 +34,7 @@ import {
   tabsOfProject,
   useOpenThread,
   useProjectThreads,
+  useRecentThreads,
   useThreadTabsState,
   type RailProject,
 } from "./useProjectThreads";
@@ -265,6 +266,7 @@ export function ProjectRail() {
   const handleNewThread = useNewThreadHandler();
   const { projects, activeProject, activeKey } = useProjectThreads();
   const [tabsState] = useThreadTabsState();
+  const [recent] = useRecentThreads();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
 
   const openShortcutList = useStableCallback(() => void navigate({ to: "/settings/keybindings" }));
@@ -303,7 +305,8 @@ export function ProjectRail() {
     // With every tab closed, the project still opens on its own work, not on an empty draft.
     const tabs = shown.length > 0 ? shown : project.threads;
     const key = resolveProjectLandingKey(
-      tabs.map((tab) => ({ key: tab.key, lastVisitedAt: tab.thread.lastVisitedAt })),
+      tabs.map((tab) => tab.key),
+      recent,
     );
     const target = tabs.find((tab) => tab.key === key);
     if (target) openThread(target.ref);
