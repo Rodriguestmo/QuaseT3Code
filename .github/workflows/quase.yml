@@ -54,6 +54,20 @@ jobs:
           name: translations
           path: apps/web/src/i18n/translations
           retention-days: 3
-      - name: Format, lint and types
+      - name: Format
+        if: always()
+        run: |
+          vp fmt apps/web/src
+          git diff > format.patch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: format-patch
+          path: format.patch
+          retention-days: 3
+      - name: Lint and types
         if: always()
         run: vp run check apps/web/src
+      - name: Fail on unformatted files
+        if: always()
+        run: test ! -s format.patch
