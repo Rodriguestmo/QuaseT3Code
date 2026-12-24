@@ -142,10 +142,10 @@ export function ThreadTabs({
                 if (event.button === 1) close(tab);
               }}
               className={cn(
-                "group/thread-tab flex h-7 max-w-52 min-w-20 items-center gap-1.5 rounded-md pl-2.5 pr-1 text-sm",
+                "group/thread-tab relative flex h-7 max-w-52 min-w-20 items-center gap-1.5 rounded-md pl-2.5 text-sm",
                 active
-                  ? "bg-accent text-foreground ring-1 ring-border ring-inset"
-                  : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                  ? "bg-accent pr-1 text-foreground ring-1 ring-border ring-inset"
+                  : "pr-2.5 text-muted-foreground hover:bg-accent hover:text-foreground",
                 dragged === tab.key && "opacity-50",
               )}
             >
@@ -170,8 +170,9 @@ export function ThreadTabs({
               <span
                 className={cn(
                   "flex shrink-0",
+                  // Over the end of the title, so a resting tab is only as wide as its text.
                   !active &&
-                    "opacity-0 focus-within:opacity-100 group-hover/thread-tab:opacity-100",
+                    "absolute right-1 rounded-sm bg-accent opacity-0 focus-within:opacity-100 group-hover/thread-tab:opacity-100",
                 )}
               >
                 {canOpenBeside(tab) ? (
@@ -238,12 +239,7 @@ export function ThreadTabs({
           >
             <HistoryIcon />
           </PopoverTrigger>
-          <PopoverPopup
-            aria-label={gt`Settled threads`}
-            align="start"
-            width="md"
-            padding="compact"
-          >
+          <PopoverPopup aria-label={gt`Settled threads`} align="start" width="md" padding="compact">
             <h2 className="px-2 pb-1 text-sm font-medium">{gt`Settled threads`}</h2>
             <ul className="flex max-h-80 flex-col gap-px overflow-y-auto">
               {activeProject.settled.map((entry) => (
