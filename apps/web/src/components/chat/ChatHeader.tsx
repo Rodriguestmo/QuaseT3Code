@@ -70,6 +70,8 @@ interface ChatHeaderProps {
   originDescription: string | null;
   onOpenOrigin: () => void;
   rightPanelOpen: boolean;
+  /** Inside a thread tab: only the title, as wide as the tab lets it be. */
+  compact?: boolean;
   /** Omitted where the project is a plain label: a thread pop-out starts no threads. */
   onNewThreadInProject?: (() => void) | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
@@ -97,6 +99,7 @@ export const ChatHeader = memo(function ChatHeader({
   originDescription,
   onOpenOrigin,
   rightPanelOpen,
+  compact = false,
   onNewThreadInProject,
   onOpenProjectSettings,
   onFindInThread,
@@ -302,7 +305,7 @@ export const ChatHeader = memo(function ChatHeader({
       ref={breadcrumbContainerRef}
       className={cn(
         "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
-        rightPanelOpen ? "pr-10" : "pr-24",
+        compact ? "pr-0" : rightPanelOpen ? "pr-10" : "pr-24",
       )}
       onContextMenu={handleHeaderContextMenu}
     >
@@ -310,7 +313,7 @@ export const ChatHeader = memo(function ChatHeader({
         ariaLabel={gt`Thread breadcrumb`}
         className="flex-1 overflow-clip [overflow-clip-margin:2px]"
       >
-        {activeProject ? (
+        {activeProject && !compact ? (
           <>
             <WorkspaceBreadcrumbItem className="shrink">
               {onNewThreadInProject === undefined ? (
@@ -349,7 +352,7 @@ export const ChatHeader = memo(function ChatHeader({
             </WorkspaceBreadcrumbSeparator>
           </>
         ) : null}
-        {originTitle !== null ? (
+        {originTitle !== null && !compact ? (
           <>
             <WorkspaceBreadcrumbItem>
               <SharedTooltipTrigger

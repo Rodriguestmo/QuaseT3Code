@@ -42,6 +42,7 @@ import {
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
+import { ProjectRail } from "./rail/ProjectRail";
 import ThreadSidebar from "./Sidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
@@ -472,24 +473,39 @@ export function AppSidebarLayout({
     "--sidebar-width": `${clampThreadSidebarWidth(sidebarWidth, sidebarMinimumWidth, sidebarMaximumWidth)}px`,
     "--panel-animation-duration": `${panelAnimationDurationMs}ms`,
     ...windowControlsInsetStyle,
+    // Title bars start after the rail, which already covers part of the window controls.
+    ...(showSidebar
+      ? {
+          "--workspace-titlebar-content-left":
+            "max(var(--workspace-gutter), calc(var(--workspace-controls-left) + var(--workspace-titlebar-control-size) + var(--workspace-titlebar-control-gap) - var(--project-rail-width)))",
+        }
+      : {}),
   } as CSSProperties;
 
   return (
     <PanelAnimationSuppressionProvider value={panelAnimationsSuppressed}>
       <SidebarProvider
-        className="h-dvh! min-h-0!"
+        className={cn(
+          "h-dvh! min-h-0! max-md:[--project-rail-width:0px]",
+          showSidebar ? "[--project-rail-width:54px]" : "[--project-rail-width:0px]",
+        )}
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
         data-window-fullscreen={isWindowFullscreen ? "" : undefined}
-        storageKey="chat_thread_sidebar_open"
+        // The rail replaces the sidebar as the resting state. Its own key leaves the bundled app's
+        // choice alone, since both frontends share one origin.
+        defaultOpen={false}
+        storageKey="thales:sidebar-open"
         style={sidebarProviderStyle}
       >
         {showSidebar ? (
           <>
+            <ProjectRail />
             <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
             <Sidebar
               side="left"
               collapsible="offcanvas"
               data-app-sidebar=""
+              className="group-data-[state=expanded]:left-(--project-rail-width)"
               {...sidebarArea}
               role="navigation"
               aria-label={gt`Threads`}
