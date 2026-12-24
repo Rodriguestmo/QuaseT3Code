@@ -70,6 +70,10 @@ jobs:
           if [ "${{ matrix.side }}" = ours ]; then
             sed -i 's|        if (settings) {|        await browser.addInitScript(() => localStorage.setItem("quaset3code:sidebar-open", "true"));\n&|' scenarios/t3.ts
             grep -c 'quaset3code:sidebar-open' scenarios/t3.ts
+            # Same actions, at the place this build has them.
+            sed -i 's|"T3 Code home"|"Home"|' scenarios/h*.e2e.ts
+            sed -i 's|screen.getByRole("button", "New thread in demo"[^)]*)|browser.locator("[data-chat-header] button[aria-label=\\"New thread\\"]")|' scenarios/renamed-gzip*.e2e.ts scenarios/xlsx-other*.e2e.ts
+            sed -i 's|screen.getByRole("button", "\(Other work\|Earlier work 12\)"[^)]*)|browser.locator("[data-sidebar-row]:has-text(\\"\1\\")")|' scenarios/discarded-thread*.e2e.ts scenarios/first-send*.e2e.ts
           fi
           files=$(grep -L 't3-mobile' scenarios/*.e2e.ts | grep -vE 'project-rail|gemini-' | grep -E 'sidebar|side-panel|side-chat|shortcut|-tab|rename|settle|snooze|draft|right-panel|keybind' | awk "NR % 3 == ${{ matrix.shard }}")
           vp run scenarios $files
@@ -79,38 +83,4 @@ jobs:
           name: scenarios-${{ matrix.side }}-${{ matrix.shard }}
           path: scripts/.e2e
           include-hidden-files: true
-          retention-days: 3
-
-  mac-app:
-    runs-on: macos-15
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-ci-deps
-        with:
-          install-args: --filter=@t3tools/web... --filter=@t3tools/scripts...
-      - name: Build the web app
-        working-directory: apps/web
-        run: vp build
-      - name: Get the official app
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
-          gh release download v0.1.18-nightly.20261222.6640 -R pingdotgg/t3code -p '*-arm64.zip' -p SHA256SUMS
-          ditto -xk T3-Code-*-arm64.zip . && ls
-          codesign --verify --deep ./*.app
-      - name: Open it with this frontend
-        run: |
-          cp scripts/quase/mac-app.mjs apps/web/mac-app.mjs
-          app=$(ls -d "$RUNNER_TEMP"/app/*.app)
-          bin="$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)"
-          cd apps/web && node mac-app.mjs "$bin" "$PWD/dist" "$RUNNER_TEMP/mac"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: mac-app
-          path: ${{ runner.temp }}/mac
           retention-days: 3

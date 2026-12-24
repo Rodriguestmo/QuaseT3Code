@@ -1,0 +1,50 @@
+name: macOS app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac-app:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-14, arch: arm64 }
+          - { os: macos-15, arch: arm64 }
+          - { os: macos-15-intel, arch: x64 }
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/web... --filter=@t3tools/scripts...
+      - name: Build the web app
+        working-directory: apps/web
+        run: vp build
+      - name: Get the official app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
+          gh release download v0.1.18-nightly.20261222.6640 -R pingdotgg/t3code -p 'T3-Code-*-${{ matrix.arch }}.zip' -p SHA256SUMS
+          ditto -xk T3-Code-*.zip . && ls
+          codesign --verify --deep ./*.app
+      - name: Open it with this frontend
+        run: |
+          cp scripts/quase/mac-app.mjs apps/web/mac-app.mjs
+          app=$(ls -d "$RUNNER_TEMP"/app/*.app)
+          bin="$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)"
+          cd apps/web && node mac-app.mjs "$bin" "$PWD/dist" "$RUNNER_TEMP/mac"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-${{ matrix.os }}
+          path: ${{ runner.temp }}/mac
+          retention-days: 3
