@@ -122,10 +122,7 @@ export function ThreadTabs({
 
   return (
     <div
-      className={cn(
-        "flex min-w-0 flex-1 items-center gap-1",
-        rightPanelOpen ? "pr-10" : "pr-24",
-      )}
+      className={cn("flex min-w-0 flex-1 items-center gap-1", rightPanelOpen ? "pr-10" : "pr-24")}
     >
       <div
         role="list"
@@ -270,11 +267,10 @@ export function ThreadTabs({
               {otherThreads.map((entry) => (
                 <li key={entry.key}>
                   <PopoverClose
-                    type="button"
-                    onClick={() => openThread(entry.ref)}
-                    dir={textDirection(entry.thread.title)}
-                    className="w-full cursor-pointer truncate rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
+render={<button type="button" className="w-full cursor-pointer truncate rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" />}
+onClick={() => openThread(entry.ref)}
+dir={textDirection(entry.thread.title)}
+>
                     {entry.thread.title}
                   </PopoverClose>
                 </li>

@@ -5,6 +5,7 @@ import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
+import { createContext, createElement, use, type ReactNode } from "react";
 
 import { useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
@@ -46,8 +47,7 @@ export function useThreadTabsState() {
   return useLocalStorage("quaset3code:thread-tabs", EMPTY_THREAD_TABS, ThreadTabs);
 }
 
-/** Every project with its open and parked threads, plus the project on screen. */
-export function useProjectThreads() {
+function useProjectThreadsValue() {
   const groups = useSidebarProjectGroups();
   const shells = useQuietThreadShells();
   const delegatedUnderParent = useDelegatedUnderParent();
@@ -104,6 +104,31 @@ export function useProjectThreads() {
     activeKey: routeThreadRef === null ? null : scopedThreadKey(routeThreadRef),
     isDraft: routeDraftId !== null,
   };
+}
+
+type ProjectThreads = ReturnType<typeof useProjectThreadsValue>;
+const ProjectThreadsContext = createContext<ProjectThreads | null>(null);
+
+/** Works the lists out once for the rail and the tabs. */
+export function ProjectThreadsProvider({ children }: { readonly children: ReactNode }) {
+  return createElement(
+    ProjectThreadsContext.Provider,
+    { value: useProjectThreadsValue() },
+    children,
+  );
+}
+
+const NO_PROJECT_THREADS: ProjectThreads = {
+  projects: [],
+  activeProject: null,
+  activeKey: null,
+  isDraft: false,
+};
+
+/** Every project with its open and parked threads, plus the project on screen. */
+export function useProjectThreads(): ProjectThreads {
+  // Without the rail there is no project list, so the header shows the stock title.
+  return use(ProjectThreadsContext) ?? NO_PROJECT_THREADS;
 }
 
 /** A project's tabs in order. */

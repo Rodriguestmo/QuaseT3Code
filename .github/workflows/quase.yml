@@ -74,7 +74,7 @@ jobs:
 
   real-app:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -85,9 +85,9 @@ jobs:
       - name: Install Chromium
         run: node apps/web/node_modules/playwright/cli.js install --with-deps chromium
       - name: Open the real app
-        timeout-minutes: 12
+        timeout-minutes: 20
         working-directory: scripts
-        run: vp run scenarios scenarios/project-rail-tabs.e2e.ts
+        run: vp run scenarios scenarios/project-rail-*.e2e.ts $(ls scenarios/gemini-*.e2e.ts 2>/dev/null)
       - uses: actions/upload-artifact@v4
         if: always()
         with:

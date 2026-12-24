@@ -1,0 +1,111 @@
+name: Full test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BASE: dae274e
+
+jobs:
+  # Both sides run the same tests, so a failure the official code also has is not ours.
+  browser-tests:
+    name: browser ${{ matrix.side }} ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [ours, base]
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 40
+          ref: ${{ github.sha }}
+      - if: matrix.side == 'base'
+        run: git checkout -q "$BASE"
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      - run: node apps/web/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Test
+        working-directory: apps/web
+        run: vp test run --project browser --shard ${{ matrix.shard }}/4 --reporter=default --reporter=json --outputFile.json=result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-${{ matrix.side }}-${{ matrix.shard }}
+          path: apps/web/result.json
+          retention-days: 3
+
+  scenarios:
+    name: scenarios ${{ matrix.side }} ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [ours, base]
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 40
+          ref: ${{ github.sha }}
+      - if: matrix.side == 'base'
+        run: git checkout -q "$BASE"
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      - run: node apps/web/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Test
+        working-directory: scripts
+        run: |
+          files=$(ls scenarios/*.e2e.ts | grep -vE 'project-rail|gemini-' | grep -E 'sidebar|side-panel|side-chat|shortcut|-tab|rename|settle|snooze|draft|right-panel|keybind' | awk "NR % 3 == ${{ matrix.shard }}")
+          vp run scenarios $files
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scenarios-${{ matrix.side }}-${{ matrix.shard }}
+          path: scripts/.e2e
+          include-hidden-files: true
+          retention-days: 3
+
+  mac-app:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/web... --filter=@t3tools/scripts...
+      - name: Build the web app
+        working-directory: apps/web
+        run: vp build
+      - name: Get the official app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
+          gh release download v0.1.18-nightly.20261222.6640 -R pingdotgg/t3code -p '*-arm64.zip' -p SHA256SUMS
+          ditto -xk T3-Code-*-arm64.zip . && ls
+          codesign --verify --deep ./*.app
+      - name: Open it with this frontend
+        run: |
+          cp scripts/quase/mac-app.mjs apps/web/mac-app.mjs
+          app=$(ls -d "$RUNNER_TEMP"/app/*.app)
+          bin="$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)"
+          cd apps/web && node mac-app.mjs "$bin" "$PWD/dist" "$RUNNER_TEMP/mac"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-app
+          path: ${{ runner.temp }}/mac
+          retention-days: 3

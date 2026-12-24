@@ -330,7 +330,8 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         </>
       )}
       <SidebarThreadUndoNotice />
-      <SidebarUpdatePill />
+      {/* The project rail shows it wherever the rail is on screen. */}
+      {isMobile ? <SidebarUpdatePill /> : null}
       <SidebarHostPressureWarning />
     </SidebarMenu>
   );
