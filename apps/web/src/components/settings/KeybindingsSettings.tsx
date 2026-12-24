@@ -1,5 +1,6 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
+import { withRailKeybindings } from "../rail/railKeybindings";
 import { useEnvironmentScope } from "../../state/session";
 import { useEnvironmentsWithScope, readEnvironmentScope } from "../../state/session";
 import {
@@ -1511,7 +1512,7 @@ function useKeybindingCatalog() {
   const sendShortcut = useClientSettings((settings) => settings.sendShortcut);
   const serverKeybindings = useSettingsScope().environment?.serverConfig?.keybindings;
   const m = useMessages();
-  const merged = mergeWithDefaultKeybindings(serverKeybindings ?? []);
+  const merged = withRailKeybindings(mergeWithDefaultKeybindings(serverKeybindings ?? []));
   return {
     commandOptions: buildKeybindingCommandOptions(merged, m),
     allRows: buildKeybindingRows(merged, navigator.platform, sendShortcut, m),

@@ -26,6 +26,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
+import { sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
 import {
   closestCenter,
@@ -839,13 +840,13 @@ function sideChatTabState(shell: EnvironmentThreadShell | null) {
 
 const NO_THREAD_SHELL = Atom.make<EnvironmentThreadShell | null>(null);
 const selectIsSubagentTab = (shell: EnvironmentThreadShell | null) =>
-  shell !== null && shell.lineage.sideChat !== true;
+  (sideThreadKindOf(shell) ?? "side-chat") !== "side-chat";
 const selectSideChatTabTitle = (shell: EnvironmentThreadShell | null) =>
   shell === null
     ? null
-    : shell.lineage.sideChat === true
-      ? shell.title
-      : formatSubagentDisplayTitle(shell.title);
+    : selectIsSubagentTab(shell)
+      ? formatSubagentDisplayTitle(shell.title)
+      : shell.title;
 
 // Static dots: a side chat or subagent tab can stay open for a whole run.
 function SideChatTabIcon(props: { environmentId: EnvironmentId | null; threadId: ThreadId }) {

@@ -340,7 +340,7 @@ export default function SideThreadPane(props: {
     thread === null
       ? isSideChat
         ? gt`Side chat`
-        : gt`Subagent`
+        : gt`Thread`
       : isSideChat || isPlainThread
         ? thread.title
         : formatSubagentDisplayTitle(thread.title);
@@ -395,7 +395,9 @@ export default function SideThreadPane(props: {
       ) : (
         <SubagentPaneHeader
           title={title}
-          onBackToSubagents={isPlainThread ? undefined : props.onBackToSubagents}
+          onBackToSubagents={
+            isPlainThread || threadMeta === null ? undefined : props.onBackToSubagents
+          }
           onOpenInMainView={thread !== null ? props.onOpenInMainView : undefined}
           onClose={props.onClose}
           leading={

@@ -31,6 +31,18 @@ test(
       ).toBeVisible();
       await app.screenshot("2-side-by-side");
 
+      // Closing a tab keeps the thread: it moves to the list beside the tabs.
+      const closeCheckout = browser.locator(
+        `[data-thread-tab$="${checkout.threadId}"] button[aria-label^="Close tab"]`,
+      );
+      await closeCheckout.focus();
+      await closeCheckout.press("Enter");
+      await expect(tabs).toHaveCount(1);
+      await screen.getByRole("button", "Recent threads").tap();
+      await browser.locator('[data-slot="popover-close"]').tap();
+      await expect(tabs).toHaveCount(2);
+      await app.screenshot("reopened");
+
       await rail.getByRole("button", "blog", { exact: true }).tap();
       await expect(tabs).toHaveCount(1);
       await app.screenshot("3-other-project");

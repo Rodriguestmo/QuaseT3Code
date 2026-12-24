@@ -31,6 +31,15 @@ it("adds the Claude Code keys over the defaults", () => {
   );
 });
 
+it("recognises defaults whose fields arrive in another order", () => {
+  const reordered = DEFAULT_RESOLVED_KEYBINDINGS.map(
+    (binding) => Object.fromEntries(Object.entries(binding).toReversed()) as typeof binding,
+  );
+  expect(
+    resolveShortcutCommand(press("d", { metaKey: true }), withRailKeybindings(reordered), options),
+  ).toBe("diff.toggle");
+});
+
 it("keeps a key the user bound to something else", () => {
   const config = withRailKeybindings([
     ...DEFAULT_RESOLVED_KEYBINDINGS,

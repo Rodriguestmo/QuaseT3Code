@@ -65,14 +65,6 @@ export function reopenTab(state: ThreadTabsState, key: string): ThreadTabsState 
     : state;
 }
 
-/** Drops keys of threads that no longer exist. Call it only once every thread list has loaded. */
-export function pruneTabs(state: ThreadTabsState, known: ReadonlySet<string>): ThreadTabsState {
-  return {
-    order: state.order.filter((key) => known.has(key)),
-    closed: state.closed.filter((key) => known.has(key)),
-  };
-}
-
 /** Where a click on a project lands: the thread visited last, or its first tab. */
 export function resolveProjectLandingKey(
   tabs: ReadonlyArray<{ readonly key: string; readonly lastVisitedAt: string | undefined }>,

@@ -8,21 +8,23 @@ import { T, useGT, useMessages } from "gt-react";
 import { InboxIcon, PlusIcon, SearchIcon, SettingsIcon, SquarePenIcon } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 
-import { cn } from "~/lib/utils";
+import { isTerminalFocused } from "~/lib/terminalFocus";
+import { cn, isMacPlatform } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { isElectron } from "../../env";
-import { openCommandPalette } from "../../commandPaletteBus";
+import { isCommandPaletteOpen, openCommandPalette } from "../../commandPaletteBus";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { registerCommands } from "../../shortcuts/dispatcher";
+import { isInsideKeybindingCapture, registerCommands } from "../../shortcuts/dispatcher";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
+import { TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR } from "../chat/composerFocusRedirect";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { providerClients } from "../settings/providerDriverMeta";
 import { SidebarUpdatePill } from "../sidebar/SidebarUpdatePill";
 import { Button } from "../ui/button";
-import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenu } from "../ui/sidebar";
 import { LimitWindows } from "../usage/UsageLimits";
@@ -142,7 +144,7 @@ function NeedsYouButton({ projects }: { readonly projects: readonly RailProject[
           <ul className="flex flex-col gap-px">
             {waiting.map(({ entry, projectName }) => (
               <li key={entry.key}>
-                <button
+                <PopoverClose
                   type="button"
                   onClick={() => openThread(entry.ref)}
                   className="flex w-full cursor-pointer flex-col rounded-md px-2 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
@@ -153,7 +155,7 @@ function NeedsYouButton({ projects }: { readonly projects: readonly RailProject[
                   <span className="w-full truncate text-xs text-muted-foreground" dir="auto">
                     {projectName}
                   </span>
-                </button>
+                </PopoverClose>
               </li>
             ))}
           </ul>
@@ -235,9 +237,12 @@ function UsageRingButton({ environmentId }: { readonly environmentId: Environmen
             </div>
           ))}
           <div>
-            <Button size="xs" variant="ghost" onClick={() => void navigate({ to: "/usage" })}>
+            <PopoverClose
+              render={<Button size="xs" variant="ghost" />}
+              onClick={() => void navigate({ to: "/usage" })}
+            >
               <T>Open Usage</T>
-            </Button>
+            </PopoverClose>
           </div>
         </div>
       </PopoverPopup>
@@ -266,7 +271,18 @@ export function ProjectRail() {
         {},
         {
           onKeyDown: (event) => {
-            if (event.key !== "/" || !(event.metaKey || event.ctrlKey) || event.altKey)
+            const isMac = isMacPlatform(navigator.platform);
+            if (
+              event.key !== "/" ||
+              event.altKey ||
+              event.isComposing ||
+              event.metaKey !== isMac ||
+              event.ctrlKey === isMac ||
+              isTerminalFocused() ||
+              isInsideKeybindingCapture(event.target) ||
+              isCommandPaletteOpen() ||
+              document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null
+            )
               return false;
             event.preventDefault();
             openShortcutList();
@@ -279,7 +295,9 @@ export function ProjectRail() {
   const newThreadIn = (project: RailProject) =>
     void handleNewThread(scopeProjectRef(project.group.environmentId, project.group.id));
   const openProject = (project: RailProject) => {
-    const tabs = tabsOfProject(project, tabsState, activeKey);
+    const shown = tabsOfProject(project, tabsState, activeKey);
+    // With every tab closed, the project still opens on its own work, not on an empty draft.
+    const tabs = shown.length > 0 ? shown : project.threads;
     const key = resolveProjectLandingKey(
       tabs.map((tab) => ({ key: tab.key, lastVisitedAt: tab.thread.lastVisitedAt })),
     );
@@ -297,7 +315,8 @@ export function ProjectRail() {
       <div
         aria-hidden
         className={cn(
-          "absolute inset-x-0 top-0 h-(--workspace-topbar-height)",
+          // Also hides the border here, which would run through the macOS window buttons.
+          "absolute top-0 -right-px left-0 h-(--workspace-topbar-height) bg-sidebar",
           isElectron && "drag-region",
         )}
       />

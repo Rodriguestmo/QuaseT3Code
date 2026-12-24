@@ -4206,7 +4206,11 @@ export default function ChatView(props: ChatViewProps) {
             {poppedOut ? (
               renderChatHeader(false)
             ) : (
-              <ThreadTabs current={renderChatHeader(true)} fallback={renderChatHeader(false)} />
+              <ThreadTabs
+                current={renderChatHeader(true)}
+                fallback={renderChatHeader(false)}
+                rightPanelOpen={inlineRightPanelOwnsTitleBar}
+              />
             )}
           </header>
         )}

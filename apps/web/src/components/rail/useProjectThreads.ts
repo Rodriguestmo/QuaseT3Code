@@ -8,13 +8,16 @@ import * as Schema from "effect/Schema";
 
 import { useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
-import { useNowMinute } from "../../hooks/useNowMinute";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useDelegatedUnderParent, useQuietThreadShells } from "../../state/entities";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { useUiStateStore } from "../../uiStateStore";
-import { groupSidebarThreadsByProject, resolveThreadLastVisitedAt } from "../Sidebar.logic";
+import {
+  groupSidebarThreadsByProject,
+  resolveThreadLastVisitedAt,
+  useSnoozeWakeClock,
+} from "../Sidebar.logic";
 import { EMPTY_THREAD_TABS, needsYou, resolveTabKeys } from "./projectRail.logic";
 
 export interface RailThread {
@@ -30,7 +33,8 @@ export interface RailThread {
 export interface RailProject {
   readonly group: SidebarProjectSnapshot;
   readonly threads: readonly RailThread[];
-  readonly settled: readonly RailThread[];
+  /** Snoozed and settled threads, which get a tab only while open. */
+  readonly parked: readonly RailThread[];
 }
 
 const ThreadTabs = Schema.Struct({
@@ -42,15 +46,14 @@ export function useThreadTabsState() {
   return useLocalStorage("quaset3code:thread-tabs", EMPTY_THREAD_TABS, ThreadTabs);
 }
 
-/** Every project with its open and settled threads, plus the project on screen. */
+/** Every project with its open and parked threads, plus the project on screen. */
 export function useProjectThreads() {
   const groups = useSidebarProjectGroups();
   const shells = useQuietThreadShells();
   const delegatedUnderParent = useDelegatedUnderParent();
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const { activeThread, activeDraftThread, routeThreadRef, routeDraftId } = useHandleNewThread();
-  // Snoozed threads come back on the minute.
-  const now = `${useNowMinute()}:00Z`;
+  const now = new Date(useSnoozeWakeClock(shells)).toISOString();
 
   const partition = partitionThreadList({
     threads: shells,
@@ -68,11 +71,12 @@ export function useProjectThreads() {
     };
     return { key, ref, thread: visited, status: resolveThreadListRowStatus(visited) };
   };
-  const settledByProject = new Map(
-    groupSidebarThreadsByProject(groups, partition.settledThreads, () => false).map((folder) => [
-      folder.group.projectKey,
-      folder.threads,
-    ]),
+  const parkedByProject = new Map(
+    groupSidebarThreadsByProject(
+      groups,
+      [...partition.snoozedThreads, ...partition.settledThreads],
+      () => false,
+    ).map((folder) => [folder.group.projectKey, folder.threads]),
   );
   const projects = groupSidebarThreadsByProject(
     groups,
@@ -81,7 +85,7 @@ export function useProjectThreads() {
   ).map(({ group, threads }): RailProject => ({
     group,
     threads: threads.map(toRailThread),
-    settled: (settledByProject.get(group.projectKey) ?? []).map(toRailThread),
+    parked: (parkedByProject.get(group.projectKey) ?? []).map(toRailThread),
   }));
 
   const viewed = activeThread ?? activeDraftThread;
@@ -102,14 +106,14 @@ export function useProjectThreads() {
   };
 }
 
-/** A project's tabs in order. A settled thread gets a tab only while it is open. */
+/** A project's tabs in order. */
 export function tabsOfProject(
   project: RailProject,
   state: Parameters<typeof resolveTabKeys>[0]["state"],
   activeKey: string | null,
 ): RailThread[] {
-  const openSettled = project.settled.filter((entry) => entry.key === activeKey);
-  const threads = [...project.threads, ...openSettled];
+  const openParked = project.parked.filter((entry) => entry.key === activeKey);
+  const threads = [...project.threads, ...openParked];
   const byKey = new Map(threads.map((entry) => [entry.key, entry] as const));
   return resolveTabKeys({
     threadKeys: threads.map((entry) => entry.key),
