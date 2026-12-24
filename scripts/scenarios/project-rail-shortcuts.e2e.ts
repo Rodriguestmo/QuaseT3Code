@@ -89,6 +89,15 @@ test(
         screen.getByRole("button", "Edit shortcut for Diff: Toggle: Ctrl+Shift+D"),
       ).toBeHidden();
       await app.screenshot("unassigned");
+      await browser
+        .locator('[class*="group/row"]:has(button[aria-label="Edit shortcut for Diff: Toggle: Unassigned"])')
+        .last()
+        .getByRole("button", "Actions for Diff: Toggle")
+        .tap();
+      await screen.getByRole("menuitem", "Reset to default").tap();
+      await expect(
+        screen.getByRole("button", "Edit shortcut for Diff: Toggle: Ctrl+Shift+D"),
+      ).toBeVisible();
       await screen.getByLabel("Search keybindings").fill("Preview: Toggle");
       await expect(
         screen.getByRole("button", "Edit shortcut for Preview: Toggle: Ctrl+Shift+B"),

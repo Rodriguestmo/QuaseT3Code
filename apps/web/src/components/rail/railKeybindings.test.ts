@@ -71,6 +71,8 @@ it("stays when the user changes the stock key or unassigns the stock command on 
   expect(pressD([{ ...stock, key: "mod+alt+d" }], "diff.toggle")).toBe("diff.toggle");
   const dictation = { key: "mod+shift+d", command: "composer.dictation", when: "false" } as const;
   expect(pressD([dictation], "composer.dictation")).toBe("diff.toggle");
+  const split = { key: "mod+shift+d", command: "terminal.splitVertical" } as const;
+  expect(pressD([{ ...split, when: "terminalFocus && isDesktop" }])).toBe("diff.toggle");
 });
 
 it("offers unassign, not remove, for the rail's own keys", () => {

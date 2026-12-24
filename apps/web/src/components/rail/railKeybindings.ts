@@ -28,6 +28,11 @@ const signature = (binding: ResolvedKeybindingsConfig[number]) =>
 
 const isUnassigned = ({ whenAst }: ResolvedKeybindingsConfig[number]) =>
   whenAst?.type === "identifier" && whenAst.name === "false";
+/** Such a rule never meets the rail's keys that stay out of the terminal. */
+const needsTerminal = (when: ResolvedKeybindingsConfig[number]["whenAst"]): boolean =>
+  when?.type === "and"
+    ? needsTerminal(when.left) || needsTerminal(when.right)
+    : when?.type === "identifier" && when.name === "terminalFocus";
 const countFor = (config: ResolvedKeybindingsConfig, command: string) =>
   config.filter((binding) => binding.command === command).length;
 
@@ -48,7 +53,8 @@ export function withRailKeybindings(config: ResolvedKeybindingsConfig): Resolved
         !custom.some(
           (binding) =>
             shortcutConflictKey(binding.shortcut) === key &&
-            (binding.command === rail.command || !isUnassigned(binding)),
+            (binding.command === rail.command ||
+              !(isUnassigned(binding) || (rail.whenAst && needsTerminal(binding.whenAst)))),
         )
       );
     }),

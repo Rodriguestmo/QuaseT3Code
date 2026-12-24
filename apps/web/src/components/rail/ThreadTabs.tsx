@@ -168,7 +168,7 @@ export function ThreadTabs({
   const gt = useGT();
   const openThread = useOpenThread();
   const handleNewThread = useNewThreadHandler();
-  const { activeProject, activeKey, isDraft } = useProjectThreads();
+  const { activeProject, activeKey, isDraft, draftRef } = useProjectThreads();
   const [state, setState] = useThreadTabsState();
   const [dragged, setDragged] = useState<string | null>(null);
   const router = useRouter();
@@ -257,11 +257,7 @@ export function ThreadTabs({
   );
   // The right panel's own tab closes first, as it does without thread tabs.
   const closeActiveTab = useStableCallback(() => {
-    if (isDraft)
-      return (
-        document.querySelector("[data-right-panel-tab-list] [data-active-tab]") === null &&
-        leaveDraft()
-      );
+    if (isDraft) return !isRightPanelOpen(draftRef) && leaveDraft();
     if (activeTab === undefined || isRightPanelOpen(activeTab.ref)) return false;
     close(activeTab);
     return true;

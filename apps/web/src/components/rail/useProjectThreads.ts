@@ -125,6 +125,10 @@ function useProjectThreadsValue() {
     activeProject,
     activeKey: routeThreadRef === null ? null : scopedThreadKey(routeThreadRef),
     isDraft: shownTarget?.kind === "draft",
+    draftRef:
+      shownTarget?.kind === "draft" && activeDraftThread
+        ? scopeThreadRef(activeDraftThread.environmentId, activeDraftThread.threadId)
+        : null,
   };
 }
 
@@ -153,6 +157,7 @@ const NO_PROJECT_THREADS: ProjectThreads = {
   activeProject: null,
   activeKey: null,
   isDraft: false,
+  draftRef: null,
 };
 
 /** Every project with its open and parked threads, plus the project on screen. */

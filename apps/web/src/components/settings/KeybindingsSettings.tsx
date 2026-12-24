@@ -1,6 +1,6 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
-import { withRailKeybindings } from "../rail/railKeybindings";
+import { RAIL_KEYBINDINGS, withRailKeybindings } from "../rail/railKeybindings";
 import { useEnvironmentScope } from "../../state/session";
 import { useEnvironmentsWithScope, readEnvironmentScope } from "../../state/session";
 import {
@@ -93,6 +93,7 @@ import {
   keybindingFromKeyboardEvent,
   parseWhenExpressionDraft,
   groupKeybindingRows,
+  shortcutToKeybindingInput,
   type KeybindingCommandOption,
   type KeybindingGroup,
   type KeybindingRow,
@@ -1682,6 +1683,17 @@ export function KeybindingsSettingsPanel() {
 
   const resetKeybinding = (row: KeybindingRow) => {
     if (!row.defaultKey) return;
+    // The rail adds its own keys after everything saved, so dropping the change restores them.
+    if (
+      RAIL_KEYBINDINGS.some(
+        (binding) =>
+          binding.command === row.command &&
+          shortcutToKeybindingInput(binding.shortcut) === row.defaultKey,
+      )
+    ) {
+      removeKeybinding(row);
+      return;
+    }
     saveKeybinding({
       command: row.command,
       key: row.defaultKey,
