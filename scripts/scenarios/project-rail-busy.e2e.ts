@@ -24,7 +24,7 @@ test(
       project: blog,
       title: "Needs an answer",
       messages: ["go"],
-      model: "approval",
+      model: "question",
     });
     await browser.setViewport({ width: 1100, height: 700 });
     await t3.open(home);
@@ -32,6 +32,18 @@ test(
     try {
       await expect(tabs).toHaveCount(26);
       await app.screenshot("many-tabs");
+      // The open thread's tab scrolls into view.
+      const activeTabInView = () =>
+        browser.evaluate(() => {
+          const tab = document
+            .querySelector('[data-thread-tab] [aria-current="page"]')
+            ?.getBoundingClientRect();
+          const strip = document
+            .querySelector("[data-thread-tab]")
+            ?.parentElement?.getBoundingClientRect();
+          return !!tab && !!strip && tab.left >= strip.left - 1 && tab.right <= strip.right + 1;
+        });
+      await expect.poll(activeTabInView).toBe(true);
       // The buttons after the tabs stay on screen however many tabs there are.
       const fits = await browser.evaluate(() => {
         const header = document.querySelector("[data-chat-header]")!;

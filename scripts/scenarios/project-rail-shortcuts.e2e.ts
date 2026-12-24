@@ -46,6 +46,8 @@ test(
       await expect(
         screen.getByRole("button", "Edit shortcut for Diff: Toggle: Ctrl+Shift+D"),
       ).toBeVisible();
+      // The thread behind Settings keeps its tab.
+      await expect(tabs).toHaveCount(1);
       await app.screenshot("shortcut-list");
     } finally {
       await app.screenshot("end");

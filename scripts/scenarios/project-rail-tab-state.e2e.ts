@@ -11,8 +11,8 @@ test(
     const second = await t3.thread({ project, title: "Bravo", messages: ["first"] });
     const third = await t3.thread({ project, title: "Charlie", messages: ["first"] });
     await t3.open(first);
-    const tab = (thread: { threadId: string }) =>
-      browser.locator(`[data-thread-tab$="${thread.threadId}"]`);
+    const inTab = (thread: { threadId: string }, selector: string) =>
+      browser.locator(`[data-thread-tab$="${thread.threadId}"] ${selector}`);
     const tabs = browser.locator("[data-thread-tab]");
     await expect(tabs).toHaveCount(3);
     const order = () =>
@@ -42,7 +42,7 @@ test(
       await app.screenshot("after-drag");
 
       // A resting tab closes without leaving the open thread.
-      const close = tab(second).locator('button[aria-label^="Close tab"]');
+      const close = inTab(second, 'button[aria-label^="Close tab"]');
       await close.focus();
       await close.press("Enter");
       await expect(tabs).toHaveCount(2);
@@ -55,11 +55,11 @@ test(
       // Opening the closed thread by its link brings its tab back, and it stays.
       await t3.open(second);
       await expect(tabs).toHaveCount(3);
-      await tab(third).getByRole("button", "Charlie", { exact: true }).tap();
+      await inTab(third, "button[dir]").tap();
       await expect(tabs).toHaveCount(3);
 
       // Closing the open tab moves to a neighbour and keeps the thread.
-      const closeOpen = tab(third).locator('button[aria-label^="Close tab"]');
+      const closeOpen = inTab(third, 'button[aria-label^="Close tab"]');
       await closeOpen.focus();
       await closeOpen.press("Enter");
       await expect(tabs).toHaveCount(2);

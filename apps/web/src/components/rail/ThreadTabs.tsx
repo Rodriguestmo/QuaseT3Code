@@ -2,7 +2,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { useRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { Columns2Icon, HistoryIcon, PlusIcon, XIcon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -52,6 +52,7 @@ export function ThreadTabs({
   const [state, setState] = useThreadTabsState();
   const [dragged, setDragged] = useState<string | null>(null);
   const router = useRouter();
+  const stripRef = useRef<HTMLDivElement>(null);
 
   const tabs = activeProject === null ? [] : tabsOfProject(activeProject, state, activeKey);
   const activeTab = tabs.find((tab) => tab.key === activeKey);
@@ -74,6 +75,14 @@ export function ThreadTabs({
   useEffect(() => {
     if (activeKey !== null) showTab(activeKey);
   }, [activeKey, showTab]);
+  const hasActiveTab = activeTab !== undefined || isDraft;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the strip's DOM to the tab of the thread just opened, which can sit past either edge
+  useEffect(() => {
+    if (!hasActiveTab) return;
+    stripRef.current
+      ?.querySelector('[role="listitem"]:has([aria-current]),[role="listitem"][aria-current]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeKey, hasActiveTab]);
   const close = (tab: RailThread) => {
     const { nextKey } = closeTab(state, tabKeys, tab.key);
     // A parked thread has a tab only while open, so there is nothing to remember.
@@ -125,6 +134,7 @@ export function ThreadTabs({
       className={cn("flex min-w-0 flex-1 items-center gap-1", rightPanelOpen ? "pr-10" : "pr-24")}
     >
       <div
+        ref={stripRef}
         role="list"
         aria-label={gt`Threads`}
         data-drag-region-clipped-no-drag={isElectron ? "" : undefined}
@@ -164,7 +174,7 @@ export function ThreadTabs({
                 if (event.button === 1) close(tab);
               }}
               className={cn(
-                "group/thread-tab relative flex h-7 max-w-52 min-w-20 items-center gap-1.5 rounded-md pl-2.5 text-sm",
+                "group/thread-tab relative flex h-7 max-w-52 min-w-16 shrink-0 items-center gap-1.5 rounded-md pl-2.5 text-sm",
                 active
                   ? "bg-accent pr-1 text-foreground ring-1 ring-border ring-inset"
                   : "pr-2.5 text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -228,7 +238,7 @@ export function ThreadTabs({
           <div
             role="listitem"
             aria-current="page"
-            className="flex h-7 max-w-52 min-w-20 items-center rounded-md bg-accent px-2.5 text-sm text-foreground ring-1 ring-border ring-inset"
+            className="flex h-7 max-w-52 min-w-16 shrink-0 items-center rounded-md bg-accent px-2.5 text-sm text-foreground ring-1 ring-border ring-inset"
           >
             {current}
           </div>
@@ -267,10 +277,15 @@ export function ThreadTabs({
               {otherThreads.map((entry) => (
                 <li key={entry.key}>
                   <PopoverClose
-render={<button type="button" className="w-full cursor-pointer truncate rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" />}
-onClick={() => openThread(entry.ref)}
-dir={textDirection(entry.thread.title)}
->
+                    render={
+                      <button
+                        type="button"
+                        className="w-full cursor-pointer truncate rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      />
+                    }
+                    onClick={() => openThread(entry.ref)}
+                    dir={textDirection(entry.thread.title)}
+                  >
                     {entry.thread.title}
                   </PopoverClose>
                 </li>

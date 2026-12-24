@@ -17,6 +17,8 @@ declare module "vite-plus/test/browser" {
 // Setup runs before those imports.
 localStorage.clear();
 sessionStorage.clear();
+// This build starts with the sidebar closed; the upstream tests work in it.
+localStorage.setItem("quaset3code:sidebar-open", "true");
 await Promise.all(
   (await indexedDB.databases()).map(
     ({ name }) =>

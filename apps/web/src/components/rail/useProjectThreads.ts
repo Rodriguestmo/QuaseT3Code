@@ -7,11 +7,16 @@ import { useRouter } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { createContext, createElement, use, type ReactNode } from "react";
 
-import { useHandleNewThread } from "../../hooks/useHandleNewThread";
+import { useComposerDraftStore } from "../../composerDraftStore";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { useShownThreadRouteTarget } from "../../hooks/useShownThreadRouteTarget";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
-import { useDelegatedUnderParent, useQuietThreadShells } from "../../state/entities";
+import {
+  useDelegatedUnderParent,
+  useQuietThreadShell,
+  useQuietThreadShells,
+} from "../../state/entities";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { useUiStateStore } from "../../uiStateStore";
 import {
@@ -52,7 +57,17 @@ function useProjectThreadsValue() {
   const shells = useQuietThreadShells();
   const delegatedUnderParent = useDelegatedUnderParent();
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
-  const { activeThread, activeDraftThread, routeThreadRef, routeDraftId } = useHandleNewThread();
+  // Settings and Usage open over a thread, which stays the active one behind them.
+  const { shownTarget } = useShownThreadRouteTarget();
+  const routeThreadRef = shownTarget?.kind === "server" ? shownTarget.threadRef : null;
+  const activeThread = useQuietThreadShell(routeThreadRef);
+  const activeDraftThread = useComposerDraftStore((store) =>
+    shownTarget === null
+      ? null
+      : shownTarget.kind === "server"
+        ? store.getDraftThread(shownTarget.threadRef)
+        : store.getDraftSession(shownTarget.draftId),
+  );
   const now = new Date(useSnoozeWakeClock(shells)).toISOString();
 
   const partition = partitionThreadList({
@@ -102,7 +117,7 @@ function useProjectThreadsValue() {
     projects,
     activeProject,
     activeKey: routeThreadRef === null ? null : scopedThreadKey(routeThreadRef),
-    isDraft: routeDraftId !== null,
+    isDraft: shownTarget?.kind === "draft",
   };
 }
 

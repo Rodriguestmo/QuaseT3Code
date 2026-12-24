@@ -145,9 +145,14 @@ function NeedsYouButton({ projects }: { readonly projects: readonly RailProject[
             {waiting.map(({ entry, projectName }) => (
               <li key={entry.key}>
                 <PopoverClose
-render={<button type="button" className="flex w-full cursor-pointer flex-col rounded-md px-2 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" />}
-onClick={() => openThread(entry.ref)}
->
+                  render={
+                    <button
+                      type="button"
+                      className="flex w-full cursor-pointer flex-col rounded-md px-2 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    />
+                  }
+                  onClick={() => openThread(entry.ref)}
+                >
                   <span className="w-full truncate text-sm" dir={textDirection(entry.thread.title)}>
                     {entry.thread.title}
                   </span>
