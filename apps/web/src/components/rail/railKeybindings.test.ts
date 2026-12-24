@@ -49,23 +49,28 @@ it("keeps a key the user bound to something else", () => {
   expect(resolveShortcutCommand(press("d", { metaKey: true }), config, options)).toBe("thread.pin");
 });
 
-it("steps back for a command the user changed or unassigned", () => {
-  const withCustom = (rule: { key: "mod+shift+d" | "mod+shift+e"; when?: string }) =>
-    withRailKeybindings([
-      ...DEFAULT_RESOLVED_KEYBINDINGS,
-      ...compileResolvedKeybindingsConfig([{ ...rule, command: "diff.toggle" }]),
-    ]);
-  const dictation = resolveShortcutCommand(
-    press("d", { metaKey: true }),
-    DEFAULT_RESOLVED_KEYBINDINGS,
-    options,
-  );
-  expect(dictation).not.toBe("diff.toggle");
-  for (const config of [
-    withCustom({ key: "mod+shift+d", when: "false" }),
-    withCustom({ key: "mod+shift+e" }),
-  ])
-    expect(resolveShortcutCommand(press("d", { metaKey: true }), config, options)).toBe(dictation);
+type Rule = Parameters<typeof compileResolvedKeybindingsConfig>[0][number];
+const pressD = (rules: readonly Rule[], replaced?: string) => {
+  const config = withRailKeybindings([
+    ...DEFAULT_RESOLVED_KEYBINDINGS.filter((binding) => binding.command !== replaced),
+    ...compileResolvedKeybindingsConfig(rules),
+  ]);
+  return resolveShortcutCommand(press("d", { metaKey: true }), config, options);
+};
+const stock = { key: "mod+d", command: "diff.toggle", when: "!terminalFocus" } as const;
+
+it("steps back when the user changes or unassigns the rail's key", () => {
+  const unassigned = { key: "mod+shift+d", command: "diff.toggle", when: "false" } as const;
+  const moved = { key: "mod+shift+e", command: "diff.toggle" } as const;
+  expect(pressD([stock, unassigned], "diff.toggle")).toBe("composer.dictation");
+  expect(pressD([stock, moved], "diff.toggle")).toBe("composer.dictation");
+});
+
+it("stays when the user changes the stock key or unassigns the stock command on its key", () => {
+  expect(pressD([{ ...stock, when: "false" }], "diff.toggle")).toBe("diff.toggle");
+  expect(pressD([{ ...stock, key: "mod+alt+d" }], "diff.toggle")).toBe("diff.toggle");
+  const dictation = { key: "mod+shift+d", command: "composer.dictation", when: "false" } as const;
+  expect(pressD([dictation], "composer.dictation")).toBe("diff.toggle");
 });
 
 it("offers unassign, not remove, for the rail's own keys", () => {

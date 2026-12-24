@@ -26,21 +26,31 @@ const signature = (binding: ResolvedKeybindingsConfig[number]) =>
     JSON.stringify(binding.whenAst ?? null, sortKeys),
   ].join(" ");
 
+const isUnassigned = ({ whenAst }: ResolvedKeybindingsConfig[number]) =>
+  whenAst?.type === "identifier" && whenAst.name === "false";
+const countFor = (config: ResolvedKeybindingsConfig, command: string) =>
+  config.filter((binding) => binding.command === command).length;
+
 /**
- * The last match wins, so these beat the defaults. A key or a command the user changed keeps what
- * the user chose, as an edited command replaces its defaults elsewhere.
+ * The last match wins, so these beat the defaults. One steps back when the user gave its key to
+ * something, changed or unassigned it, or added a key of their own to its command. Changing the
+ * stock key of the same command, or unassigning the stock command on the same key, leaves it.
  */
 export function withRailKeybindings(config: ResolvedKeybindingsConfig): ResolvedKeybindingsConfig {
   const defaults = new Set(DEFAULT_RESOLVED_KEYBINDINGS.map(signature));
   const custom = config.filter((binding) => !defaults.has(signature(binding)));
-  const customKeys = new Set(custom.map((binding) => shortcutConflictKey(binding.shortcut)));
-  const customCommands = new Set(custom.map((binding) => binding.command));
   return [
     ...config,
-    ...RAIL_KEYBINDINGS.filter(
-      (binding) =>
-        !customKeys.has(shortcutConflictKey(binding.shortcut)) &&
-        !customCommands.has(binding.command),
-    ),
+    ...RAIL_KEYBINDINGS.filter((rail) => {
+      const key = shortcutConflictKey(rail.shortcut);
+      return (
+        countFor(config, rail.command) <= countFor(DEFAULT_RESOLVED_KEYBINDINGS, rail.command) &&
+        !custom.some(
+          (binding) =>
+            shortcutConflictKey(binding.shortcut) === key &&
+            (binding.command === rail.command || !isUnassigned(binding)),
+        )
+      );
+    }),
   ];
 }

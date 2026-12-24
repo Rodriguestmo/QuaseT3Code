@@ -18,7 +18,13 @@ import { isAppModalPage } from "../sidebar/mainAppLocation";
 import { Button } from "../ui/button";
 import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { closeTab, moveTab, recordRecent, reopenTab } from "./projectRail.logic";
+import {
+  closeTab,
+  moveTab,
+  recordRecent,
+  reopenTab,
+  resolveProjectLandingKey,
+} from "./projectRail.logic";
 import { ThreadStatusDot } from "./ThreadStatusDot";
 import {
   tabsOfProject,
@@ -176,6 +182,7 @@ export function ThreadTabs({
     const { group } = activeProject;
     void handleNewThread(scopeProjectRef(group.environmentId, group.id));
   };
+  const newThreadLabel = gt`New thread`;
   const shownKeys = new Set(tabKeys);
   // Every thread without a tab stays one click away, closed ones first.
   const otherThreads =
@@ -184,7 +191,7 @@ export function ThreadTabs({
       : [...activeProject.threads, ...activeProject.parked].filter(
           (entry) => !shownKeys.has(entry.key),
         );
-  const [, setRecent] = useRecentThreads();
+  const [recent, setRecent] = useRecentThreads();
   const showTab = useStableCallback((key: string) => {
     setState((value) => reopenTab(value, key));
     setRecent((value) => recordRecent(value, key));
@@ -233,17 +240,29 @@ export function ThreadTabs({
     dragEnd: () => setDragged(null),
     drop: dropTab,
   }));
-  // The right panel's own tab closes first, as it does without thread tabs.
-  const closeActiveTab = useStableCallback(() => {
-    if (
-      activeTab === undefined ||
-      isRightPanelOpen(activeTab.ref) ||
+  // Back to the thread used last. The draft keeps its text, and with no other tab it stays.
+  const leaveDraft = () => {
+    const key = resolveProjectLandingKey(tabKeys, recent);
+    const target = tabs.find((tab) => tab.key === key);
+    if (target) openThread(target.ref);
+    return target !== undefined;
+  };
+  // What is open over the chat keeps the key to itself.
+  const closeBlocked = useStableCallback(
+    () =>
       isCommandPaletteOpen() ||
       isAppModalPage(router.state.location.pathname) ||
       isRightPanelShortcutBlockedByContextMenu("rightPanel.close") ||
-      document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null
-    )
-      return false;
+      document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null,
+  );
+  // The right panel's own tab closes first, as it does without thread tabs.
+  const closeActiveTab = useStableCallback(() => {
+    if (isDraft)
+      return (
+        document.querySelector("[data-right-panel-tab-list] [data-active-tab]") === null &&
+        leaveDraft()
+      );
+    if (activeTab === undefined || isRightPanelOpen(activeTab.ref)) return false;
     close(activeTab);
     return true;
   });
@@ -253,11 +272,11 @@ export function ThreadTabs({
       registerCommands({
         "rightPanel.close": (event) => {
           // A held key closes one tab, and its repeats must not reach the window's own close.
-          if (!event.repeat && !closeActiveTab()) return false;
+          if (closeBlocked() || (!event.repeat && !closeActiveTab())) return false;
           event.preventDefault();
         },
       }),
-    [closeActiveTab],
+    [closeActiveTab, closeBlocked],
   );
 
   if (activeProject === null || (!isDraft && activeTab === undefined)) return renderHeader(false);
@@ -292,9 +311,19 @@ export function ThreadTabs({
           <div
             role="listitem"
             aria-current="page"
-            className="flex h-7 max-w-52 min-w-16 shrink-0 items-center rounded-md bg-accent px-2.5 text-sm text-foreground ring-1 ring-border ring-inset"
+            className="flex h-7 max-w-52 min-w-16 shrink-0 items-center gap-1 rounded-md bg-accent px-2.5 text-sm text-foreground ring-1 ring-border ring-inset"
           >
             {renderHeader(true)}
+            {tabs.length > 0 ? (
+              <Button
+                size="icon-micro"
+                variant="ghost-muted"
+                aria-label={gt`Close tab ${{ title: newThreadLabel }}`}
+                onClick={leaveDraft}
+              >
+                <XIcon />
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -303,11 +332,11 @@ export function ThreadTabs({
           <Button
             size="icon-sm"
             variant="ghost-muted"
-            aria-label={gt`New thread`}
+            aria-label={newThreadLabel}
             onClick={newThread}
           />
         }
-        label={gt`New thread`}
+        label={newThreadLabel}
       >
         <PlusIcon />
       </SharedTooltipTrigger>

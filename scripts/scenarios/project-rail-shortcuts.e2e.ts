@@ -26,6 +26,10 @@ test(
       await expect(panelTab).toHaveCount(0);
       await expect(tabs).toHaveCount(2);
 
+      // The preview is desktop-only. The notice shows that the key reached it.
+      await browser.keyboard.press("ControlOrMeta+Shift+B");
+      await expect(screen.getByText("Preview is desktop-only")).toBeVisible();
+
       // An open popup keeps the shortcut from closing what is behind it.
       await screen.getByRole("button", "Waiting on you").tap();
       await browser.keyboard.press("ControlOrMeta+W");
@@ -52,6 +56,12 @@ test(
       expect(await browser.evaluate(() => "leakedRepeat" in document.body.dataset)).toBe(false);
       await browser.waitForURL(new RegExp(first.threadId.split(":")[1] ?? first.threadId));
 
+      // On a new thread the key closes that tab, not the window.
+      await browser.locator('[data-chat-header] button[aria-label="New thread"]').tap();
+      await browser.waitForURL(/draft/);
+      await browser.keyboard.press("ControlOrMeta+W");
+      await browser.waitForURL(new RegExp(first.threadId.split(":")[1] ?? first.threadId));
+
       await browser.keyboard.press("ControlOrMeta+/");
       await browser.waitForURL(/settings\/keybindings/);
       await screen.getByLabel("Search keybindings").fill("Diff: Toggle");
@@ -75,6 +85,10 @@ test(
         screen.getByRole("button", "Edit shortcut for Diff: Toggle: Ctrl+Shift+D"),
       ).toBeHidden();
       await app.screenshot("unassigned");
+      await screen.getByLabel("Search keybindings").fill("Preview: Toggle");
+      await expect(
+        screen.getByRole("button", "Edit shortcut for Preview: Toggle: Ctrl+Shift+B"),
+      ).toBeVisible();
     } finally {
       await app.screenshot("end");
     }

@@ -115,18 +115,17 @@ try {
   await step("1-window", (report) => ({ ...windowed(report), "the project is in the rail": report.projects === 1 }));
   await page.locator("[data-sidebar-control] button").click();
   await step("2-sidebar", (report) => ({ ...windowed(report), "the sidebar sits beside the rail": report.sidebar?.left === report.rail.right }));
+  // The stock app opens the preview only on a saved thread, so a new one must stay as it was.
   await page.keyboard.press("Meta+Shift+B");
-  await step("3-preview", (report) => ({ "the preview opened": report.rightPanelTabs === 1 }));
-  await page.keyboard.press("Meta+W");
-  await step("4-preview-closed", (report) => ({ ...windowed(report), "the preview closed, the window did not": report.rightPanelTabs === 0 }));
+  await step("3-new-thread", (report) => ({ ...windowed(report), "nothing opened": report.rightPanelTabs === 0 }));
   const setFullscreen = (value) =>
     osa(`tell application "System Events" to tell (first process whose unix id is ${app.pid}) to set value of attribute "AXFullScreen" of window 1 to ${value}`);
   setFullscreen(true);
   await sleep(3000);
-  await step("5-fullscreen", (report) => ({ ...clear(report), "the window is full screen": report.fullscreen }));
+  await step("4-fullscreen", (report) => ({ ...clear(report), "the window is full screen": report.fullscreen }));
   setFullscreen(false);
   await sleep(3000);
-  await step("6-window-again", windowed);
+  await step("5-window-again", windowed);
   if (errors.length > 0) problems.push(...errors);
   if (problems.length > 0) throw new Error(problems.join("\n"));
 } catch (error) {
