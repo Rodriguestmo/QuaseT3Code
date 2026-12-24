@@ -57,7 +57,7 @@ test(
       expect(fits).toBe(true);
 
       await screen.getByRole("button", "Waiting on you: 1").tap();
-      await screen.getByRole("button", "Needs an answer", { exact: false }).tap();
+      await browser.locator('[data-slot="popover-close"]').tap();
       await browser.waitForURL(new RegExp(waiting.threadId.split(":")[1] ?? waiting.threadId));
       await expect(tabs).toHaveCount(1);
       await app.screenshot("waiting");
