@@ -22,7 +22,7 @@ import { ProjectFavicon } from "../ProjectFavicon";
 import { providerClients } from "../settings/providerDriverMeta";
 import { SidebarUpdatePill } from "../sidebar/SidebarUpdatePill";
 import { Button } from "../ui/button";
-import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenu } from "../ui/sidebar";
 import { LimitWindows } from "../usage/UsageLimits";
@@ -126,14 +126,14 @@ function NeedsYouButton({ projects }: { readonly projects: readonly RailProject[
         {waiting.length > 0 ? (
           <span
             aria-hidden
-            className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-[10px] font-semibold text-background tabular-nums"
+            className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-3xs font-semibold text-background tabular-nums"
           >
             {waiting.length}
           </span>
         ) : null}
       </PopoverTrigger>
-      <PopoverPopup side="right" align="start" width="md" padding="compact">
-        <PopoverTitle className="px-2 pb-1 text-sm">{label}</PopoverTitle>
+      <PopoverPopup aria-label={label} side="right" align="start" width="md" padding="compact">
+        <h2 className="px-2 pb-1 text-sm font-medium">{label}</h2>
         {waiting.length === 0 ? (
           <p className="px-2 py-1 text-sm text-muted-foreground">
             <T>No thread needs you right now.</T>
@@ -211,8 +211,8 @@ function UsageRingButton({ environmentId }: { readonly environmentId: Environmen
           )}
         </svg>
       </PopoverTrigger>
-      <PopoverPopup side="right" align="end" width="lg" padding="compact">
-        <PopoverTitle className="px-1 pb-2 text-sm">{label}</PopoverTitle>
+      <PopoverPopup aria-label={label} side="right" align="end" width="lg" padding="compact">
+        <h2 className="px-1 pb-2 text-sm font-medium">{label}</h2>
         <div className="flex flex-col gap-3 px-1">
           {accounts.map(({ provider, limits, notice }) => (
             <div key={provider.instanceId} className="flex min-w-0 flex-col gap-1">
@@ -266,7 +266,8 @@ export function ProjectRail() {
         {},
         {
           onKeyDown: (event) => {
-            if (event.key !== "/" || !(event.metaKey || event.ctrlKey) || event.altKey) return false;
+            if (event.key !== "/" || !(event.metaKey || event.ctrlKey) || event.altKey)
+              return false;
             event.preventDefault();
             openShortcutList();
           },
@@ -280,7 +281,7 @@ export function ProjectRail() {
   const openProject = (project: RailProject) => {
     const tabs = tabsOfProject(project, tabsState, activeKey);
     const key = resolveProjectLandingKey(
-      tabs.map((tab) => ({ key: tab.key, lastVisitedAt: tab.thread.lastVisitedAt ?? undefined })),
+      tabs.map((tab) => ({ key: tab.key, lastVisitedAt: tab.thread.lastVisitedAt })),
     );
     const target = tabs.find((tab) => tab.key === key);
     if (target) openThread(target.ref);

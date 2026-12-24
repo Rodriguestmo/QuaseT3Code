@@ -266,16 +266,17 @@ export default function SideThreadPane(props: {
     matchedSubagent === undefined
       ? null
       : reconcileProjectedSubagentWithShell(matchedSubagent, timingSource);
-  const subagentStatus = isSideChat || isPlainThread
-    ? null
-    : reconciledSubagent !== null
-      ? normalizeSubagentStatus(reconciledSubagent.status)
-      : timingSource !== null
-        ? normalizeSubagentStatus(
-            timingSource.activityRunStatus ??
-              (timingSource.status === "queued" ? "pending" : timingSource.status),
-          )
-        : null;
+  const subagentStatus =
+    isSideChat || isPlainThread
+      ? null
+      : reconciledSubagent !== null
+        ? normalizeSubagentStatus(reconciledSubagent.status)
+        : timingSource !== null
+          ? normalizeSubagentStatus(
+              timingSource.activityRunStatus ??
+                (timingSource.status === "queued" ? "pending" : timingSource.status),
+            )
+          : null;
   const subagentRunning = subagentStatus !== null && isOrchestrationV2WorkActive(subagentStatus);
   const subagentProviderInstanceId =
     thread?.modelSelection.instanceId ?? matchedSubagent?.providerInstanceId;
@@ -283,16 +284,17 @@ export default function SideThreadPane(props: {
     (entry) => entry.instanceId === subagentProviderInstanceId,
   );
   const subagentDriver = subagentProvider?.driver ?? matchedSubagent?.driver;
-  const stopTarget = isSideChat || isPlainThread
-    ? null
-    : resolvePanelSubagentStopTarget({
-        subagent: matchedSubagent,
-        childThreadId: threadId,
-        childThread: threadMeta,
-        active: subagentRunning,
-        canOperate,
-        canOperateWorkflow,
-      });
+  const stopTarget =
+    isSideChat || isPlainThread
+      ? null
+      : resolvePanelSubagentStopTarget({
+          subagent: matchedSubagent,
+          childThreadId: threadId,
+          childThread: threadMeta,
+          active: subagentRunning,
+          canOperate,
+          canOperateWorkflow,
+        });
 
   const stopSubagent = async () => {
     if (stopTarget === null || stopping) return;

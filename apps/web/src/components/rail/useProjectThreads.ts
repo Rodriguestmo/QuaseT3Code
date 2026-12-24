@@ -20,7 +20,10 @@ import { EMPTY_THREAD_TABS, needsYou, resolveTabKeys } from "./projectRail.logic
 export interface RailThread {
   readonly key: string;
   readonly ref: ScopedThreadRef;
-  readonly thread: EnvironmentThreadShell;
+  /** `lastVisitedAt` falls back to this device's own record on older servers. */
+  readonly thread: Omit<EnvironmentThreadShell, "lastVisitedAt"> & {
+    readonly lastVisitedAt: string | undefined;
+  };
   readonly status: ReturnType<typeof resolveThreadListRowStatus>;
 }
 
@@ -75,13 +78,11 @@ export function useProjectThreads() {
     groups,
     [...partition.pinnedThreads, ...partition.activeThreads],
     (group) => !group.archived,
-  ).map(
-    ({ group, threads }): RailProject => ({
-      group,
-      threads: threads.map(toRailThread),
-      settled: (settledByProject.get(group.projectKey) ?? []).map(toRailThread),
-    }),
-  );
+  ).map(({ group, threads }): RailProject => ({
+    group,
+    threads: threads.map(toRailThread),
+    settled: (settledByProject.get(group.projectKey) ?? []).map(toRailThread),
+  }));
 
   const viewed = activeThread ?? activeDraftThread;
   const activeProject =

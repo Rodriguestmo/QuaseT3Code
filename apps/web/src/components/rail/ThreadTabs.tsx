@@ -13,7 +13,7 @@ import { isRightPanelOpen, useRightPanelStore } from "../../rightPanelStore";
 import { registerCommands } from "../../shortcuts/dispatcher";
 import { isAppModalPage } from "../sidebar/mainAppLocation";
 import { Button } from "../ui/button";
-import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { closeTab, moveTab, reopenTab } from "./projectRail.logic";
 import { ThreadStatusDot } from "./ThreadStatusDot";
@@ -238,8 +238,13 @@ export function ThreadTabs({
           >
             <HistoryIcon />
           </PopoverTrigger>
-          <PopoverPopup align="start" width="md" padding="compact">
-            <PopoverTitle className="px-2 pb-1 text-sm">{gt`Settled threads`}</PopoverTitle>
+          <PopoverPopup
+            aria-label={gt`Settled threads`}
+            align="start"
+            width="md"
+            padding="compact"
+          >
+            <h2 className="px-2 pb-1 text-sm font-medium">{gt`Settled threads`}</h2>
             <ul className="flex max-h-80 flex-col gap-px overflow-y-auto">
               {activeProject.settled.map((entry) => (
                 <li key={entry.key}>
