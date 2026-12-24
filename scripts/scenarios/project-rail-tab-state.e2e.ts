@@ -35,7 +35,7 @@ test(
       const composer = screen.getByTestId("composer-editor");
       await composer.fill("second message");
       await composer.press("Enter");
-      await expect(browser.getByText("second message", { exact: true }).first()).toBeVisible();
+      await expect(screen.getByText("second message", { exact: true })).toBeVisible();
       await expect(composer).not.toContainText("second message");
       expect(await ids()).toEqual(created);
 

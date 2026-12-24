@@ -68,9 +68,9 @@ test(
           '[class*="group/row"]:has(button[aria-label^="Edit shortcut for Diff: Toggle: Ctrl+Shift+D"])',
         )
         .last()
-        .getByRole("button", { name: "Actions for Diff: Toggle" })
-        .click();
-      await browser.getByRole("menuitem", { name: "Unassign" }).click();
+        .getByRole("button", "Actions for Diff: Toggle")
+        .tap();
+      await screen.getByRole("menuitem", "Unassign").tap();
       await expect(
         screen.getByRole("button", "Edit shortcut for Diff: Toggle: Ctrl+Shift+D"),
       ).toBeHidden();
