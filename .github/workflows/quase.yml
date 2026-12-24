@@ -1,0 +1,59 @@
+name: QuaseT3Code
+
+on:
+  push:
+    branches: [quase]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/web... --filter=@t3tools/scripts...
+      - name: Build the web app
+        working-directory: apps/web
+        run: vp build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quaset3code-web
+          path: apps/web/dist
+          retention-days: 30
+
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci-deps
+      - name: Unit tests
+        if: always()
+        working-directory: apps/web
+        run: vp test run --project unit
+      - name: Refresh translation catalogs
+        if: always()
+        working-directory: apps/web
+        run: vp run i18n:generate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: translations
+          path: apps/web/src/i18n/translations
+          retention-days: 3
+      - name: Format, lint and types
+        if: always()
+        run: vp run check apps/web/src

@@ -6,7 +6,7 @@ import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 import { InboxIcon, PlusIcon, SearchIcon, SettingsIcon, SquarePenIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -14,13 +14,17 @@ import { isElectron } from "../../env";
 import { openCommandPalette } from "../../commandPaletteBus";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { useNowMinute } from "../../hooks/useNowMinute";
+import { useStableCallback } from "../../hooks/useStableCallback";
+import { registerCommands } from "../../shortcuts/dispatcher";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { providerClients } from "../settings/providerDriverMeta";
+import { SidebarUpdatePill } from "../sidebar/SidebarUpdatePill";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { SidebarMenu } from "../ui/sidebar";
 import { LimitWindows } from "../usage/UsageLimits";
 import { highestUsedPercent, needsYou, resolveProjectLandingKey } from "./projectRail.logic";
 import { ThreadStatusDot } from "./ThreadStatusDot";
@@ -254,6 +258,23 @@ export function ProjectRail() {
   const [tabsState] = useThreadTabsState();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
 
+  const openShortcutList = useStableCallback(() => void navigate({ to: "/settings/keybindings" }));
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the shortcut list key with the window's dispatcher while the rail is mounted
+  useEffect(
+    () =>
+      registerCommands(
+        {},
+        {
+          onKeyDown: (event) => {
+            if (event.key !== "/" || !(event.metaKey || event.ctrlKey) || event.altKey) return false;
+            event.preventDefault();
+            openShortcutList();
+          },
+        },
+      ),
+    [openShortcutList],
+  );
+
   const newThreadIn = (project: RailProject) =>
     void handleNewThread(scopeProjectRef(project.group.environmentId, project.group.id));
   const openProject = (project: RailProject) => {
@@ -312,6 +333,9 @@ export function ProjectRail() {
       {primaryEnvironmentId === null ? null : (
         <UsageRingButton environmentId={primaryEnvironmentId} />
       )}
+      <SidebarMenu className="w-auto items-center empty:hidden">
+        <SidebarUpdatePill />
+      </SidebarMenu>
       <RailButton label={gt`Settings`} onClick={() => void navigate({ to: "/settings" })}>
         <SettingsIcon />
       </RailButton>

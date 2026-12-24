@@ -36,7 +36,7 @@ const ThreadTabs = Schema.Struct({
 });
 
 export function useThreadTabsState() {
-  return useLocalStorage("thales:thread-tabs", EMPTY_THREAD_TABS, ThreadTabs);
+  return useLocalStorage("quaset3code:thread-tabs", EMPTY_THREAD_TABS, ThreadTabs);
 }
 
 /** Every project with its open and settled threads, plus the project on screen. */

@@ -494,7 +494,7 @@ export function AppSidebarLayout({
         // The rail replaces the sidebar as the resting state. Its own key leaves the bundled app's
         // choice alone, since both frontends share one origin.
         defaultOpen={false}
-        storageKey="thales:sidebar-open"
+        storageKey="quaset3code:sidebar-open"
         style={sidebarProviderStyle}
       >
         {showSidebar ? (

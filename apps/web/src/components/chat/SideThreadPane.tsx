@@ -196,6 +196,8 @@ export default function SideThreadPane(props: {
   // A tab opens for side chats and subagents only, so an unloaded one is still one of them.
   const kind = sideThreadKindOf(threadMeta) ?? "subagent";
   const isSideChat = kind === "side-chat";
+  // Any other thread opens here from its tab, to be read and answered next to the current one.
+  const isPlainThread = threadMeta !== null && sideThreadKindOf(threadMeta) === null;
   const canOperate = useEnvironmentScope(parentRef.environmentId, AuthOrchestrationOperateScope);
   const canOperateWorkflow = useAtomValue(
     orchestrationEnvironment.stopWorkflow.permissionAtom(parentRef.environmentId),
@@ -264,7 +266,7 @@ export default function SideThreadPane(props: {
     matchedSubagent === undefined
       ? null
       : reconcileProjectedSubagentWithShell(matchedSubagent, timingSource);
-  const subagentStatus = isSideChat
+  const subagentStatus = isSideChat || isPlainThread
     ? null
     : reconciledSubagent !== null
       ? normalizeSubagentStatus(reconciledSubagent.status)
@@ -281,7 +283,7 @@ export default function SideThreadPane(props: {
     (entry) => entry.instanceId === subagentProviderInstanceId,
   );
   const subagentDriver = subagentProvider?.driver ?? matchedSubagent?.driver;
-  const stopTarget = isSideChat
+  const stopTarget = isSideChat || isPlainThread
     ? null
     : resolvePanelSubagentStopTarget({
         subagent: matchedSubagent,
@@ -337,7 +339,7 @@ export default function SideThreadPane(props: {
       ? isSideChat
         ? gt`Side chat`
         : gt`Subagent`
-      : isSideChat
+      : isSideChat || isPlainThread
         ? thread.title
         : formatSubagentDisplayTitle(thread.title);
 
@@ -391,7 +393,7 @@ export default function SideThreadPane(props: {
       ) : (
         <SubagentPaneHeader
           title={title}
-          onBackToSubagents={props.onBackToSubagents}
+          onBackToSubagents={isPlainThread ? undefined : props.onBackToSubagents}
           onOpenInMainView={thread !== null ? props.onOpenInMainView : undefined}
           onClose={props.onClose}
           leading={

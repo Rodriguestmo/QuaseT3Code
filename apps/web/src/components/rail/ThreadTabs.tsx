@@ -1,11 +1,17 @@
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { useRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
-import { HistoryIcon, PlusIcon, XIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Columns2Icon, HistoryIcon, PlusIcon, XIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
+import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
+import { useStableCallback } from "../../hooks/useStableCallback";
+import { isRightPanelOpen, useRightPanelStore } from "../../rightPanelStore";
+import { registerCommands } from "../../shortcuts/dispatcher";
+import { isAppModalPage } from "../sidebar/mainAppLocation";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -20,6 +26,10 @@ import {
 } from "./useProjectThreads";
 
 const TAB_DRAG_TYPE = "application/x-thread-tab";
+
+// Closed popups can stay mounted, so only open ones count.
+const OPEN_DIALOG_SELECTOR =
+  '[data-slot="dialog-popup"][data-open],[data-slot="alert-dialog-popup"][data-open],[data-slot="sheet-popup"][data-open]';
 
 /**
  * The open project's threads as tabs. `current` is the chat header's own title, so rename and the
@@ -39,14 +49,16 @@ export function ThreadTabs({
   const { activeProject, activeKey, isDraft } = useProjectThreads();
   const [state, setState] = useThreadTabsState();
   const [dragged, setDragged] = useState<string | null>(null);
+  const router = useRouter();
 
-  if (activeProject === null) return fallback;
-  const tabs = tabsOfProject(activeProject, state, activeKey);
-  if (!isDraft && !tabs.some((tab) => tab.key === activeKey)) return fallback;
-
+  const tabs = activeProject === null ? [] : tabsOfProject(activeProject, state, activeKey);
+  const activeTab = tabs.find((tab) => tab.key === activeKey);
   const tabKeys = tabs.map((tab) => tab.key);
-  const { group } = activeProject;
-  const newThread = () => void handleNewThread(scopeProjectRef(group.environmentId, group.id));
+  const newThread = () => {
+    if (activeProject === null) return;
+    const { group } = activeProject;
+    void handleNewThread(scopeProjectRef(group.environmentId, group.id));
+  };
   const open = (tab: RailThread) => {
     setState((value) => reopenTab(value, tab.key));
     openThread(tab.ref);
@@ -59,6 +71,40 @@ export function ThreadTabs({
     if (next) openThread(next.ref);
     else newThread();
   };
+  // Only threads of the same machine can share a window.
+  const canOpenBeside = (tab: RailThread) =>
+    activeTab !== undefined &&
+    tab.key !== activeKey &&
+    tab.ref.environmentId === activeTab.ref.environmentId;
+  const openBeside = (tab: RailThread) => {
+    if (activeTab) useRightPanelStore.getState().openThread(activeTab.ref, tab.ref.threadId);
+  };
+  // The right panel's own tab closes first, as it does without thread tabs.
+  const closeActiveTab = useStableCallback(() => {
+    if (
+      activeTab === undefined ||
+      isRightPanelOpen(activeTab.ref) ||
+      isCommandPaletteOpen() ||
+      isAppModalPage(router.state.location.pathname) ||
+      document.querySelector(OPEN_DIALOG_SELECTOR) !== null
+    )
+      return false;
+    close(activeTab);
+    return true;
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the close shortcut with the window's dispatcher while the tabs are mounted
+  useEffect(
+    () =>
+      registerCommands({
+        "rightPanel.close": (event) => {
+          if (event.repeat || !closeActiveTab()) return false;
+          event.preventDefault();
+        },
+      }),
+    [closeActiveTab],
+  );
+
+  if (activeProject === null || (!isDraft && activeTab === undefined)) return fallback;
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1 pr-24">
@@ -111,7 +157,10 @@ export function ThreadTabs({
               ) : (
                 <button
                   type="button"
-                  onClick={() => open(tab)}
+                  onClick={(event) => {
+                    if (event.altKey && canOpenBeside(tab)) openBeside(tab);
+                    else open(tab);
+                  }}
                   dir={textDirection(tab.thread.title)}
                   className="h-full min-w-0 flex-1 cursor-pointer truncate rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
@@ -125,6 +174,21 @@ export function ThreadTabs({
                     "opacity-0 focus-within:opacity-100 group-hover/thread-tab:opacity-100",
                 )}
               >
+                {canOpenBeside(tab) ? (
+                  <SharedTooltipTrigger
+                    render={
+                      <Button
+                        size="icon-micro"
+                        variant="ghost-muted"
+                        aria-label={gt`Open ${{ title: tab.thread.title }} beside this thread`}
+                        onClick={() => openBeside(tab)}
+                      />
+                    }
+                    label={gt`Open beside this thread`}
+                  >
+                    <Columns2Icon />
+                  </SharedTooltipTrigger>
+                ) : null}
                 <Button
                   size="icon-micro"
                   variant="ghost-muted"
