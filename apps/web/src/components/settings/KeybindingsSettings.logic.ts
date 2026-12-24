@@ -29,6 +29,7 @@ import {
 } from "../../keybindings";
 import { getKeyboardLayoutMap } from "@t3tools/shared/keyboardLayout";
 import { isMacPlatform } from "../../lib/utils";
+import { RAIL_KEYBINDINGS } from "../rail/railKeybindings";
 import { METRIC_OPTIONS, WINDOW_OPTIONS } from "../usage/usageShortcuts";
 
 // Rank every usage command; mixing rank and alphabetical comparisons makes order input-dependent.
@@ -165,6 +166,9 @@ export const KEYBINDING_SOURCE_LABELS = {
   Project: msg({ context: "keybinding source badge" })`Project`,
 };
 
+// The rail's own keys count as defaults, so settings can unassign and reset them.
+const DEFAULT_BINDINGS = [...DEFAULT_RESOLVED_KEYBINDINGS, ...RAIL_KEYBINDINGS];
+
 function sourceForBinding(binding: ResolvedKeybindingRule): KeybindingSource {
   if (String(binding.command).startsWith("script.")) {
     const source: KeybindingSource = "Project";
@@ -173,7 +177,7 @@ function sourceForBinding(binding: ResolvedKeybindingRule): KeybindingSource {
 
   const bindingKey = shortcutToKeybindingInput(binding.shortcut);
   const bindingWhen = whenAstToExpression(binding.whenAst);
-  const isDefault = DEFAULT_RESOLVED_KEYBINDINGS.some(
+  const isDefault = DEFAULT_BINDINGS.some(
     (entry) =>
       entry.command === binding.command &&
       shortcutToKeybindingInput(entry.shortcut) === bindingKey &&
@@ -200,18 +204,18 @@ function defaultBindingForBinding(
   // An edited row does not record which default it replaced; a default the command still has,
   // or that is unassigned, cannot be it.
   const findDefault = (matches: (entry: ResolvedKeybindingRule) => boolean) =>
-    DEFAULT_RESOLVED_KEYBINDINGS.find((entry) => matches(entry) && !isBound(entry)) ??
-    DEFAULT_RESOLVED_KEYBINDINGS.find(matches);
+    DEFAULT_BINDINGS.find((entry) => matches(entry) && !isBound(entry)) ??
+    DEFAULT_BINDINGS.find(matches);
 
   return (
-    DEFAULT_RESOLVED_KEYBINDINGS.find(
+    DEFAULT_BINDINGS.find(
       (entry) =>
         entry.command === binding.command &&
         shortcutToKeybindingInput(entry.shortcut) === bindingKey &&
         whenAstToExpression(entry.whenAst) === bindingWhen,
     ) ??
     (bindingWhen === "false"
-      ? DEFAULT_RESOLVED_KEYBINDINGS.find(
+      ? DEFAULT_BINDINGS.find(
           (entry) =>
             entry.command === binding.command &&
             shortcutToKeybindingInput(entry.shortcut) === bindingKey,

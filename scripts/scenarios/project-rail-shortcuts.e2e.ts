@@ -36,8 +36,20 @@ test(
       await browser.keyboard.press("Control+Tab");
       await browser.waitForURL(new RegExp(second.threadId.split(":")[1] ?? second.threadId));
 
-      await browser.keyboard.press("ControlOrMeta+W");
+      // Held down, the key closes one tab and its repeats never reach the window's own close.
+      await browser.evaluate(() => {
+        window.addEventListener("keydown", (event) => {
+          if (event.repeat && !event.defaultPrevented) document.body.dataset.leakedRepeat = "";
+        });
+      });
+      await browser.keyboard.down("Control");
+      await browser.keyboard.down("w");
+      await browser.keyboard.down("w");
+      await browser.keyboard.down("w");
+      await browser.keyboard.up("w");
+      await browser.keyboard.up("Control");
       await expect(tabs).toHaveCount(1);
+      expect(await browser.evaluate(() => "leakedRepeat" in document.body.dataset)).toBe(false);
       await browser.waitForURL(new RegExp(first.threadId.split(":")[1] ?? first.threadId));
 
       await browser.keyboard.press("ControlOrMeta+/");
@@ -49,6 +61,20 @@ test(
       // The thread behind Settings keeps its tab.
       await expect(tabs).toHaveCount(1);
       await app.screenshot("shortcut-list");
+
+      // Unassigning one of the rail's keys sticks, and the key goes back to its stock command.
+      await browser
+        .locator(
+          '[class*="group/row"]:has(button[aria-label^="Edit shortcut for Diff: Toggle: Ctrl+Shift+D"])',
+        )
+        .last()
+        .getByRole("button", { name: "Actions for Diff: Toggle" })
+        .click();
+      await browser.getByRole("menuitem", { name: "Unassign" }).click();
+      await expect(
+        screen.getByRole("button", "Edit shortcut for Diff: Toggle: Ctrl+Shift+D"),
+      ).toBeHidden();
+      await app.screenshot("unassigned");
     } finally {
       await app.screenshot("end");
     }

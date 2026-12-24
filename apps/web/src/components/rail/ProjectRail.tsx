@@ -16,7 +16,11 @@ import { isCommandPaletteOpen, openCommandPalette } from "../../commandPaletteBu
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { isInsideKeybindingCapture, registerCommands } from "../../shortcuts/dispatcher";
+import {
+  hasCommandForKeyDown,
+  isInsideKeybindingCapture,
+  registerCommands,
+} from "../../shortcuts/dispatcher";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR } from "../chat/composerFocusRedirect";
@@ -26,7 +30,7 @@ import { SidebarUpdatePill } from "../sidebar/SidebarUpdatePill";
 import { Button } from "../ui/button";
 import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { SidebarMenu } from "../ui/sidebar";
+import { SidebarMenu, useSidebarMobile } from "../ui/sidebar";
 import { LimitWindows } from "../usage/UsageLimits";
 import { highestUsedPercent, needsYou, resolveProjectLandingKey } from "./projectRail.logic";
 import { ThreadStatusDot } from "./ThreadStatusDot";
@@ -268,6 +272,7 @@ export function ProjectRail() {
   const [tabsState] = useThreadTabsState();
   const [recent] = useRecentThreads();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const { isMobile } = useSidebarMobile();
 
   const openShortcutList = useStableCallback(() => void navigate({ to: "/settings/keybindings" }));
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the shortcut list key with the window's dispatcher while the rail is mounted
@@ -282,12 +287,15 @@ export function ProjectRail() {
               event.key !== "/" ||
               event.altKey ||
               event.isComposing ||
+              event.repeat ||
               event.metaKey !== isMac ||
               event.ctrlKey === isMac ||
               isTerminalFocused() ||
               isInsideKeybindingCapture(event.target) ||
               isCommandPaletteOpen() ||
-              document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null
+              document.querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null ||
+              // The user gave this key to a command of their own.
+              hasCommandForKeyDown(event)
             )
               return false;
             event.preventDefault();
@@ -361,9 +369,12 @@ export function ProjectRail() {
       {primaryEnvironmentId === null ? null : (
         <UsageRingButton environmentId={primaryEnvironmentId} />
       )}
-      <SidebarMenu className="w-auto items-center empty:hidden">
-        <SidebarUpdatePill />
-      </SidebarMenu>
+      {/* The rail is hidden on narrow windows, where the sidebar shows it. */}
+      {isMobile ? null : (
+        <SidebarMenu className="w-auto items-center empty:hidden">
+          <SidebarUpdatePill />
+        </SidebarMenu>
+      )}
       <RailButton label={gt`Settings`} onClick={() => void navigate({ to: "/settings" })}>
         <SettingsIcon />
       </RailButton>

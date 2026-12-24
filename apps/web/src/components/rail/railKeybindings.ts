@@ -7,7 +7,7 @@ import {
 import { shortcutConflictKey } from "../../keybindings";
 
 /** Claude Code's keys for commands this app already has. */
-const RAIL_KEYBINDINGS = compileResolvedKeybindingsConfig([
+export const RAIL_KEYBINDINGS = compileResolvedKeybindingsConfig([
   { key: "mod+shift+d", command: "diff.toggle", when: "!terminalFocus" },
   { key: "mod+shift+b", command: "preview.toggle", when: "!terminalFocus" },
   { key: "ctrl+tab", command: "thread.recent.next" },
@@ -26,16 +26,21 @@ const signature = (binding: ResolvedKeybindingsConfig[number]) =>
     JSON.stringify(binding.whenAst ?? null, sortKeys),
   ].join(" ");
 
-/** The last match wins, so these beat the defaults. A key the user bound themselves is left alone. */
+/**
+ * The last match wins, so these beat the defaults. A key or a command the user changed keeps what
+ * the user chose, as an edited command replaces its defaults elsewhere.
+ */
 export function withRailKeybindings(config: ResolvedKeybindingsConfig): ResolvedKeybindingsConfig {
   const defaults = new Set(DEFAULT_RESOLVED_KEYBINDINGS.map(signature));
-  const customKeys = new Set(
-    config
-      .filter((binding) => !defaults.has(signature(binding)))
-      .map((binding) => shortcutConflictKey(binding.shortcut)),
-  );
+  const custom = config.filter((binding) => !defaults.has(signature(binding)));
+  const customKeys = new Set(custom.map((binding) => shortcutConflictKey(binding.shortcut)));
+  const customCommands = new Set(custom.map((binding) => binding.command));
   return [
     ...config,
-    ...RAIL_KEYBINDINGS.filter((binding) => !customKeys.has(shortcutConflictKey(binding.shortcut))),
+    ...RAIL_KEYBINDINGS.filter(
+      (binding) =>
+        !customKeys.has(shortcutConflictKey(binding.shortcut)) &&
+        !customCommands.has(binding.command),
+    ),
   ];
 }

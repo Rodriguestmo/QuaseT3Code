@@ -4207,8 +4207,7 @@ export default function ChatView(props: ChatViewProps) {
               renderChatHeader(false)
             ) : (
               <ThreadTabs
-                current={renderChatHeader(true)}
-                fallback={renderChatHeader(false)}
+                renderHeader={renderChatHeader}
                 rightPanelOpen={inlineRightPanelOwnsTitleBar}
               />
             )}

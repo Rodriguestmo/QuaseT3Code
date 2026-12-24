@@ -2,7 +2,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { useRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { Columns2Icon, HistoryIcon, PlusIcon, XIcon } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -31,18 +31,131 @@ import {
 
 const TAB_DRAG_TYPE = "application/x-thread-tab";
 
+interface ThreadTabActions {
+  readonly open: (tab: RailThread, beside: boolean) => void;
+  readonly close: (tab: RailThread) => void;
+  readonly dragStart: (tab: RailThread) => void;
+  readonly dragEnd: () => void;
+  readonly drop: (tab: RailThread) => void;
+}
+
+/** Memoized: the chat redraws often while an agent works, and a project can have hundreds of tabs. */
+const ThreadTab = memo(function ThreadTab({
+  tab,
+  active,
+  besideAllowed,
+  dragged,
+  actions,
+  children,
+}: {
+  readonly tab: RailThread;
+  readonly active: boolean;
+  readonly besideAllowed: boolean;
+  readonly dragged: boolean;
+  readonly actions: ThreadTabActions;
+  /** The chat header's own title, in the active tab. */
+  readonly children: ReactNode;
+}) {
+  const gt = useGT();
+  return (
+    <div
+      role="listitem"
+      draggable
+      data-thread-tab={tab.key}
+      onDragStart={(event) => {
+        // Selecting text in the rename field is not a tab drag.
+        if (document.activeElement?.matches("[data-thread-tab] input")) {
+          event.preventDefault();
+          return;
+        }
+        event.dataTransfer.setData(TAB_DRAG_TYPE, "");
+        event.dataTransfer.effectAllowed = "move";
+        actions.dragStart(tab);
+      }}
+      onDragEnd={actions.dragEnd}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes(TAB_DRAG_TYPE)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+      }}
+      onDrop={(event) => {
+        if (!event.dataTransfer.types.includes(TAB_DRAG_TYPE)) return;
+        event.preventDefault();
+        actions.drop(tab);
+      }}
+      onAuxClick={(event) => {
+        if (event.button === 1) actions.close(tab);
+      }}
+      className={cn(
+        "group/thread-tab relative flex h-7 max-w-52 min-w-28 shrink-0 items-center gap-1.5 rounded-md pl-2.5 text-sm",
+        active
+          ? "bg-accent pr-1 text-foreground ring-1 ring-border ring-inset"
+          : "pr-2.5 text-muted-foreground hover:bg-accent hover:text-foreground",
+        dragged && "opacity-50",
+      )}
+    >
+      <ThreadStatusDot threads={[tab]} />
+      {active ? (
+        <div aria-current="page" className="flex min-w-0 flex-1">
+          {children}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={(event) => actions.open(tab, event.altKey && besideAllowed)}
+          dir={textDirection(tab.thread.title)}
+          className="h-full min-w-0 flex-1 cursor-pointer truncate rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          {tab.thread.title}
+        </button>
+      )}
+      <span
+        className={cn(
+          "flex shrink-0",
+          // Over the end of the title, so a resting tab is only as wide as its text. The tab's
+          // minimum width keeps its middle free, where a click means "open this thread".
+          !active &&
+            "absolute right-1 rounded-sm bg-accent opacity-0 focus-within:opacity-100 group-hover/thread-tab:opacity-100",
+        )}
+      >
+        {besideAllowed ? (
+          <SharedTooltipTrigger
+            render={
+              <Button
+                size="icon-micro"
+                variant="ghost-muted"
+                aria-label={gt`Open ${{ title: tab.thread.title }} beside this thread`}
+                onClick={() => actions.open(tab, true)}
+              />
+            }
+            label={gt`Open beside this thread`}
+          >
+            <Columns2Icon />
+          </SharedTooltipTrigger>
+        ) : null}
+        <Button
+          size="icon-micro"
+          variant="ghost-muted"
+          aria-label={gt`Close tab ${{ title: tab.thread.title }}`}
+          onClick={() => actions.close(tab)}
+        >
+          <XIcon />
+        </Button>
+      </span>
+    </div>
+  );
+});
+
 /**
- * The open project's threads as tabs. `current` is the chat header's own title, so rename and the
- * thread menu keep working in the active tab. A thread that is not in the project's list, such as
- * an agent's subtask, shows `fallback`, the stock breadcrumb with its way back.
+ * The open project's threads as tabs. The active tab holds the chat header's own title, so rename
+ * and the thread menu keep working there. A thread that is not in the project's list, such as an
+ * agent's subtask, shows the whole stock header, the breadcrumb with its way back.
  */
 export function ThreadTabs({
-  current,
-  fallback,
+  renderHeader,
   rightPanelOpen,
 }: {
-  readonly current: ReactNode;
-  readonly fallback: ReactNode;
+  readonly renderHeader: (compact: boolean) => ReactNode;
   /** The panel then holds the window controls, so the tabs reserve less room. */
   readonly rightPanelOpen: boolean;
 }) {
@@ -103,9 +216,23 @@ export function ThreadTabs({
     activeTab !== undefined &&
     tab.key !== activeKey &&
     tab.ref.environmentId === activeTab.ref.environmentId;
-  const openBeside = (tab: RailThread) => {
-    if (activeTab) useRightPanelStore.getState().openThread(activeTab.ref, tab.ref.threadId);
-  };
+  const openTab = useStableCallback((tab: RailThread, beside: boolean) => {
+    if (beside && activeTab)
+      useRightPanelStore.getState().openThread(activeTab.ref, tab.ref.threadId);
+    else openThread(tab.ref);
+  });
+  const closeStable = useStableCallback(close);
+  const dropTab = useStableCallback((tab: RailThread) => {
+    if (dragged !== null) setState((value) => moveTab(value, tabKeys, dragged, tab.key));
+    setDragged(null);
+  });
+  const [actions] = useState<ThreadTabActions>(() => ({
+    open: openTab,
+    close: closeStable,
+    dragStart: (tab) => setDragged(tab.key),
+    dragEnd: () => setDragged(null),
+    drop: dropTab,
+  }));
   // The right panel's own tab closes first, as it does without thread tabs.
   const closeActiveTab = useStableCallback(() => {
     if (
@@ -125,14 +252,15 @@ export function ThreadTabs({
     () =>
       registerCommands({
         "rightPanel.close": (event) => {
-          if (event.repeat || !closeActiveTab()) return false;
+          // A held key closes one tab, and its repeats must not reach the window's own close.
+          if (!event.repeat && !closeActiveTab()) return false;
           event.preventDefault();
         },
       }),
     [closeActiveTab],
   );
 
-  if (activeProject === null || (!isDraft && activeTab === undefined)) return fallback;
+  if (activeProject === null || (!isDraft && activeTab === undefined)) return renderHeader(false);
 
   return (
     <div
@@ -148,96 +276,16 @@ export function ThreadTabs({
         {tabs.map((tab) => {
           const active = tab.key === activeKey;
           return (
-            <div
+            <ThreadTab
               key={tab.key}
-              role="listitem"
-              draggable
-              data-thread-tab={tab.key}
-              onDragStart={(event) => {
-                // Selecting text in the rename field is not a tab drag.
-                if (document.activeElement?.matches("[data-thread-tab] input")) {
-                  event.preventDefault();
-                  return;
-                }
-                event.dataTransfer.setData(TAB_DRAG_TYPE, "");
-                event.dataTransfer.effectAllowed = "move";
-                setDragged(tab.key);
-              }}
-              onDragEnd={() => setDragged(null)}
-              onDragOver={(event) => {
-                if (dragged === null || !event.dataTransfer.types.includes(TAB_DRAG_TYPE)) return;
-                event.preventDefault();
-                event.dataTransfer.dropEffect = "move";
-              }}
-              onDrop={(event) => {
-                if (dragged === null || !event.dataTransfer.types.includes(TAB_DRAG_TYPE)) return;
-                event.preventDefault();
-                setState((value) => moveTab(value, tabKeys, dragged, tab.key));
-                setDragged(null);
-              }}
-              onAuxClick={(event) => {
-                if (event.button === 1) close(tab);
-              }}
-              className={cn(
-                "group/thread-tab relative flex h-7 max-w-52 min-w-28 shrink-0 items-center gap-1.5 rounded-md pl-2.5 text-sm",
-                active
-                  ? "bg-accent pr-1 text-foreground ring-1 ring-border ring-inset"
-                  : "pr-2.5 text-muted-foreground hover:bg-accent hover:text-foreground",
-                dragged === tab.key && "opacity-50",
-              )}
+              tab={tab}
+              active={active}
+              besideAllowed={canOpenBeside(tab)}
+              dragged={dragged === tab.key}
+              actions={actions}
             >
-              <ThreadStatusDot threads={[tab]} />
-              {active ? (
-                <div aria-current="page" className="flex min-w-0 flex-1">
-                  {current}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    if (event.altKey && canOpenBeside(tab)) openBeside(tab);
-                    else openThread(tab.ref);
-                  }}
-                  dir={textDirection(tab.thread.title)}
-                  className="h-full min-w-0 flex-1 cursor-pointer truncate rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                >
-                  {tab.thread.title}
-                </button>
-              )}
-              <span
-                className={cn(
-                  "flex shrink-0",
-                  // Over the end of the title, so a resting tab is only as wide as its text. The tab's
-                  // minimum width keeps its middle free, where a click means "open this thread".
-                  !active &&
-                    "absolute right-1 rounded-sm bg-accent opacity-0 focus-within:opacity-100 group-hover/thread-tab:opacity-100",
-                )}
-              >
-                {canOpenBeside(tab) ? (
-                  <SharedTooltipTrigger
-                    render={
-                      <Button
-                        size="icon-micro"
-                        variant="ghost-muted"
-                        aria-label={gt`Open ${{ title: tab.thread.title }} beside this thread`}
-                        onClick={() => openBeside(tab)}
-                      />
-                    }
-                    label={gt`Open beside this thread`}
-                  >
-                    <Columns2Icon />
-                  </SharedTooltipTrigger>
-                ) : null}
-                <Button
-                  size="icon-micro"
-                  variant="ghost-muted"
-                  aria-label={gt`Close tab ${{ title: tab.thread.title }}`}
-                  onClick={() => close(tab)}
-                >
-                  <XIcon />
-                </Button>
-              </span>
-            </div>
+              {active ? renderHeader(true) : null}
+            </ThreadTab>
           );
         })}
         {isDraft ? (
@@ -246,7 +294,7 @@ export function ThreadTabs({
             aria-current="page"
             className="flex h-7 max-w-52 min-w-16 shrink-0 items-center rounded-md bg-accent px-2.5 text-sm text-foreground ring-1 ring-border ring-inset"
           >
-            {current}
+            {renderHeader(true)}
           </div>
         ) : null}
       </div>

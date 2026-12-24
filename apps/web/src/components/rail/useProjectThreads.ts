@@ -53,11 +53,17 @@ export function useThreadTabsState() {
   return useLocalStorage("quaset3code:thread-tabs", EMPTY_THREAD_TABS, ThreadTabs);
 }
 
+const NO_VISITS: Readonly<Record<string, string>> = {};
+
 function useProjectThreadsValue() {
   const groups = useSidebarProjectGroups();
   const shells = useQuietThreadShells();
   const delegatedUnderParent = useDelegatedUnderParent();
-  const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
+  // Older servers do not send visits. Only then follow this device's record, which changes often.
+  const needsLocalVisits = shells.some((shell) => shell.lastVisitedAt === undefined);
+  const localLastVisitedAtById = useUiStateStore((state) =>
+    needsLocalVisits ? state.threadLastVisitedAtById : NO_VISITS,
+  );
   // Settings and Usage open over a thread, which stays the active one behind them.
   const { shownTarget } = useShownThreadRouteTarget();
   const routeThreadRef = shownTarget?.kind === "server" ? shownTarget.threadRef : null;
