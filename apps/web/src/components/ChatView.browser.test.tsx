@@ -229,7 +229,14 @@ it.each(["image only", "text with an image"] as const)(
     const editor = page.getByTestId("composer-editor");
     await expect.element(editor).toBeVisible();
     // The send needs the project, which arrives with the shell snapshot.
-    await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
+    // The project shows in the rail; its name in the sidebar can be collapsed away.
+    await expect
+      .element(
+        page
+          .getByRole("navigation", { name: "Projects" })
+          .getByRole("button", { name: "render", exact: true }),
+      )
+      .toBeVisible();
 
     // Each case starts blank, so the pasted image sits beside the text rather than inline.
     expect(editor.element().textContent).toBe("");
