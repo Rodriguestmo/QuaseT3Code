@@ -320,7 +320,14 @@ function registerAppShellCommands(router: AnyRouter, shellElement: Element): () 
   };
 }
 
-function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
+function SidebarControl({
+  showSidebar,
+  clearsRail,
+}: {
+  readonly showSidebar: boolean;
+  /** The macOS window buttons push the control past the rail, onto the sidebar's header. */
+  readonly clearsRail: boolean;
+}) {
   const gt = useGT();
   const router = useRouter();
   const usagePageOpen = useLocation({ select: (location) => location.pathname === "/usage" });
@@ -330,6 +337,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   const isSidebarVisible = useSidebarVisibility();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
   const stageBackdropVariant = useSidebarStageBackdropVariant(environmentIdentificationMode);
+  const onBackdrop = clearsRail && isSidebarVisible && stageBackdropVariant !== null;
   const shortcutLabel = shortcutLabelForCommand(keybindings, "sidebar.toggle", {
     context: { usagePageOpen },
   });
@@ -402,11 +410,8 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
         <SharedTooltipTrigger
           render={
             <SidebarTrigger
-              variant={isSidebarVisible && stageBackdropVariant ? "media-navigation" : "ghost"}
-              className={cn(
-                "pointer-events-auto",
-                isSidebarVisible && stageBackdropVariant && "relative top-auto translate-y-0",
-              )}
+              variant={onBackdrop ? "media-navigation" : "ghost"}
+              className={cn("pointer-events-auto", onBackdrop && "relative top-auto translate-y-0")}
               aria-label={gt`Toggle main sidebar`}
             />
           }
@@ -465,8 +470,9 @@ export function AppSidebarLayout({
     subscribeToWindowFullscreen,
     readWindowFullscreen,
   );
+  const hasMacWindowButtons = isMacosDesktop && !isWindowFullscreen;
   const windowControlsInsetStyle = (
-    isMacosDesktop && !isWindowFullscreen
+    hasMacWindowButtons
       ? { "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET }
       : {}
   ) as CSSProperties;
@@ -532,7 +538,7 @@ export function AppSidebarLayout({
         </ProjectThreadsProvider>
         <BackgroundThreadAnnouncer />
         <RecentThreadSwitcher />
-        <SidebarControl showSidebar={showSidebar} />
+        <SidebarControl showSidebar={showSidebar} clearsRail={hasMacWindowButtons} />
         {isElectron ? <HistorySwipeNavigation /> : null}
       </SidebarProvider>
     </PanelAnimationSuppressionProvider>
