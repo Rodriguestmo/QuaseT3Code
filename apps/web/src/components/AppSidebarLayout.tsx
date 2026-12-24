@@ -472,9 +472,7 @@ export function AppSidebarLayout({
   );
   const hasMacWindowButtons = isMacosDesktop && !isWindowFullscreen;
   const windowControlsInsetStyle = (
-    hasMacWindowButtons
-      ? { "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET }
-      : {}
+    hasMacWindowButtons ? { "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET } : {}
   ) as CSSProperties;
   const sidebarProviderStyle = {
     "--sidebar-width": `${clampThreadSidebarWidth(sidebarWidth, sidebarMinimumWidth, sidebarMaximumWidth)}px`,
