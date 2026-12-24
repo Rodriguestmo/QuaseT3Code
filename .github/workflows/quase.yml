@@ -71,3 +71,27 @@ jobs:
       - name: Fail on unformatted files
         if: always()
         run: test ! -s format.patch
+
+  real-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+      - name: Install Chromium
+        run: node apps/web/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Open the real app
+        timeout-minutes: 12
+        working-directory: scripts
+        run: vp run scenarios scenarios/project-rail-tabs.e2e.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-app
+          path: scripts/.e2e
+          include-hidden-files: true
+          retention-days: 3
