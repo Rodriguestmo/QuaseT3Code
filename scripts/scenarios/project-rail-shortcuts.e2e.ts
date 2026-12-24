@@ -26,9 +26,13 @@ test(
       await expect(panelTab).toHaveCount(0);
       await expect(tabs).toHaveCount(2);
 
-      // The preview is desktop-only. The notice shows that the key reached it.
       await browser.keyboard.press("ControlOrMeta+Shift+B");
-      await expect(screen.getByText("Preview is desktop-only")).toBeVisible();
+      await expect(panelTab).toHaveCount(1);
+      await expect(panelTab).toContainText("Browser");
+      await app.screenshot("preview");
+      await browser.keyboard.press("ControlOrMeta+W");
+      await expect(panelTab).toHaveCount(0);
+      await expect(tabs).toHaveCount(2);
 
       // An open popup keeps the shortcut from closing what is behind it.
       await screen.getByRole("button", "Waiting on you").tap();
