@@ -28,6 +28,17 @@ test(
       );
 
     try {
+      // Tabs stand in creation order, and sending a message does not move one.
+      const created = [first, second, third].map((thread) => thread.threadId);
+      const ids = async () => (await order()).map(({ key }) => key.slice(key.indexOf(":") + 1));
+      expect(await ids()).toEqual(created);
+      const composer = screen.getByTestId("composer-editor");
+      await composer.fill("second message");
+      await composer.press("Enter");
+      await expect(browser.getByText("second message", { exact: true }).first()).toBeVisible();
+      await expect(composer).not.toContainText("second message");
+      expect(await ids()).toEqual(created);
+
       const before = await order();
       const [from, , to] = before;
       if (!from || !to) throw new Error("The tabs did not load");

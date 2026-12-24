@@ -24,7 +24,7 @@ import {
   resolveThreadLastVisitedAt,
   useSnoozeWakeClock,
 } from "../Sidebar.logic";
-import { EMPTY_THREAD_TABS, needsYou, resolveTabKeys } from "./projectRail.logic";
+import { byCreation, EMPTY_THREAD_TABS, needsYou, resolveTabKeys } from "./projectRail.logic";
 
 export interface RailThread {
   readonly key: string;
@@ -38,6 +38,7 @@ export interface RailThread {
 
 export interface RailProject {
   readonly group: SidebarProjectSnapshot;
+  /** Pinned first, then by latest message sent. */
   readonly threads: readonly RailThread[];
   /** Snoozed and settled threads, which get a tab only while open. */
   readonly parked: readonly RailThread[];
@@ -161,7 +162,7 @@ export function tabsOfProject(
   activeKey: string | null,
 ): RailThread[] {
   const openParked = project.parked.filter((entry) => entry.key === activeKey);
-  const threads = [...project.threads, ...openParked];
+  const threads = byCreation([...project.threads, ...openParked]);
   const byKey = new Map(threads.map((entry) => [entry.key, entry] as const));
   return resolveTabKeys({
     threadKeys: threads.map((entry) => entry.key),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  byCreation,
   closeTab,
   EMPTY_THREAD_TABS,
   highestUsedPercent,
@@ -19,6 +20,15 @@ describe("thread tabs", () => {
     expect(
       resolveTabKeys({ threadKeys: ["a", "b", "c"], state, activeKey: null, attentionKeys: none }),
     ).toEqual(["c", "a", "b"]);
+  });
+
+  it("lists tabs by creation, whatever order the threads come in", () => {
+    const entry = (key: string, createdAt: string) => ({ key, thread: { createdAt } });
+    const first = entry("z", "2026-01-01T00:00:00.000Z");
+    const tie = entry("a", "2026-01-02T00:00:00.000Z");
+    const last = entry("b", "2026-01-02T00:00:00.000Z");
+    expect(byCreation([last, first, tie])).toEqual([first, tie, last]);
+    expect(byCreation([tie, last, first])).toEqual([first, tie, last]);
   });
 
   it("shows a closed tab again only when it is open or needs the user", () => {

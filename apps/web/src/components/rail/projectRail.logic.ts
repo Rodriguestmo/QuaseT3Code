@@ -32,6 +32,14 @@ export function resolveTabKeys(input: {
     .map(({ key }) => key);
 }
 
+/** Oldest first, so sending a message never moves a tab and a new thread goes last. */
+export function byCreation<
+  T extends { readonly key: string; readonly thread: { readonly createdAt: string } },
+>(entries: readonly T[]): T[] {
+  const id = ({ key, thread }: T) => `${thread.createdAt} ${key}`;
+  return entries.toSorted((a, b) => (id(a) < id(b) ? -1 : id(a) > id(b) ? 1 : 0));
+}
+
 /** Moves a tab onto another one's place, keeping the saved order of every other project. */
 export function moveTab(
   state: ThreadTabsState,

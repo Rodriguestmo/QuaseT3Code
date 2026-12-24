@@ -301,14 +301,15 @@ export function ProjectRail() {
   const newThreadIn = (project: RailProject) =>
     void handleNewThread(scopeProjectRef(project.group.environmentId, project.group.id));
   const openProject = (project: RailProject) => {
-    const shown = tabsOfProject(project, tabsState, activeKey);
+    const shown = new Set(tabsOfProject(project, tabsState, activeKey).map((tab) => tab.key));
+    const open = [...project.threads, ...project.parked].filter((entry) => shown.has(entry.key));
     // With every tab closed, the project still opens on its own work, not on an empty draft.
-    const tabs = shown.length > 0 ? shown : project.threads;
+    const candidates = open.length > 0 ? open : project.threads;
     const key = resolveProjectLandingKey(
-      tabs.map((tab) => tab.key),
+      candidates.map((entry) => entry.key),
       recent,
     );
-    const target = tabs.find((tab) => tab.key === key);
+    const target = candidates.find((entry) => entry.key === key);
     if (target) openThread(target.ref);
     else newThreadIn(project);
   };
