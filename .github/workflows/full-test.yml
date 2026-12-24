@@ -73,7 +73,9 @@ jobs:
             # Same actions, at the place this build has them.
             sed -i 's|"T3 Code home"|"Home"|' scenarios/h*.e2e.ts
             sed -i 's|screen.getByRole("button", "New thread in demo"[^)]*)|browser.locator("[data-chat-header] button[aria-label=\\"New thread\\"]")|' scenarios/renamed-gzip*.e2e.ts scenarios/xlsx-other*.e2e.ts
-            sed -i 's|screen.getByRole("button", "\(Other work\|Earlier work 12\)"[^)]*)|browser.locator("[data-sidebar-row]:has-text(\\"\1\\")")|' scenarios/discarded-thread*.e2e.ts scenarios/first-send*.e2e.ts
+            # A sidebar row is named "title, status, project"; the comma tells it from the thread's tab.
+            sed -Ei 's/"(Other work|Screenshot work|Earlier work 12)", \{ exact: false \}/"\1,", { exact: false }/' scenarios/discarded-thread*.e2e.ts scenarios/first-send*.e2e.ts
+            grep -c 'work.*,", { exact' scenarios/discarded-thread*.e2e.ts scenarios/first-send*.e2e.ts
           fi
           files=$(grep -L 't3-mobile' scenarios/*.e2e.ts | grep -vE 'project-rail|gemini-' | grep -E 'sidebar|side-panel|side-chat|shortcut|-tab|rename|settle|snooze|draft|right-panel|keybind' | awk "NR % 3 == ${{ matrix.shard }}")
           vp run scenarios $files
